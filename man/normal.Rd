@@ -39,6 +39,7 @@ Other distributions:
 \code{\link[=LogLogistic]{LogLogistic()}},
 \code{\link[=LogNormal]{LogNormal()}},
 \code{\link[=Logistic]{Logistic()}},
+\code{\link[=MixtureContinuous]{MixtureContinuous()}},
 \code{\link[=NegativeBinomial]{NegativeBinomial()}},
 \code{\link[=Pareto]{Pareto()}},
 \code{\link[=Shash]{Shash()}},

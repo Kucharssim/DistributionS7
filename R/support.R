@@ -19,6 +19,7 @@
 #' [constrain()] returns a numeric vector transforming `x` from unconstrained space into a constrained space.
 #' [unconstrain()] returns a numeric vector transforming `x` from a constrained space into an unconstrained space.
 #' [derivative()] returns a derivative of the constrain transform at the unconstrained value `x`.
+#' @seealso [Simplex()] for the support of vector-valued parameters on the unit simplex.
 #' @export
 Support <- S7::new_class(
   name = "Support",

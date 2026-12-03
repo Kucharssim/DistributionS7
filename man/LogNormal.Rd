@@ -31,6 +31,7 @@ Other distributions:
 \code{\link[=Laplace]{Laplace()}},
 \code{\link[=LogLogistic]{LogLogistic()}},
 \code{\link[=Logistic]{Logistic()}},
+\code{\link[=MixtureContinuous]{MixtureContinuous()}},
 \code{\link[=NegativeBinomial]{NegativeBinomial()}},
 \code{\link[=Normal]{Normal()}},
 \code{\link[=Pareto]{Pareto()}},

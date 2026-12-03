@@ -52,3 +52,6 @@ treated as inclusive; one has to treat boundary conditions manually.
 \description{
 Classes the encapsulate support of distributions or parameters.
 }
+\seealso{
+\code{\link[=Simplex]{Simplex()}} for the support of vector-valued parameters on the unit simplex.
+}

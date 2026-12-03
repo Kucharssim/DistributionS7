@@ -89,7 +89,7 @@ S7::method(rargs, Triangular) <- function(distribution) {
   parameter_values(distribution, which="all")
 }
 
-S7::method(expectation, Triangular) <- function(distribution, ...) with(parameter_values(distribution, which="all"), (a + b + c / 3))
+S7::method(expectation, Triangular) <- function(distribution, ...) with(parameter_values(distribution, which="all"), (a + b + c) / 3)
 
 S7::method(variance, Triangular)  <- function(distribution, ...) {
   with(

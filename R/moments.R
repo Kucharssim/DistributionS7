@@ -15,16 +15,17 @@ S7::method(moment, DistributionContinuous) <- function(distribution, moment, typ
   if (type == "raw") {
     integrand <- \(x) x^moment * pdf(distribution, x)
   } else if (type == "central") {
-    mean <- expectation(distribution, value_only=TRUE, ...)
+    mean <- expectation(distribution, ...)
     integrand <- \(x) (x-mean)^moment * pdf(distribution, x)
   } else {
-    mean <- expectation(distribution, value_only=TRUE, ...)
-    sd <- std_dev(distribution, value_only=TRUE, ...)
+    mean <- expectation(distribution, ...)
+    sd <- std_dev(distribution, ...)
     integrand <- \(x) ((x-mean)/sd)^moment * pdf(distribution, x)
   }
 
-  lower <- distribution@support@min
-  upper <- distribution@support@max
+  supp <- support(distribution)
+  lower <- supp@min
+  upper <- supp@max
 
   result <- integrate(integrand, lower, upper, ...)
 

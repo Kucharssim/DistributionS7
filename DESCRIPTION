@@ -11,6 +11,7 @@ Encoding: UTF-8
 Collate:
   'support.R'
   'parameter.R'
+  'support-simplex.R'
   'distribution.R'
   'moments.R'
   'point-estimators.R'
@@ -52,6 +53,7 @@ Collate:
   'distWeibull.R'
   'distShifted.R'
   'distShiftedExponential.R'
+  'distMixture.R'
   'zzz.R'
 Roxygen: list(markdown=TRUE)
 Imports:
