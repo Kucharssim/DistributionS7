@@ -2,11 +2,19 @@
 #' @description Create an inverse gamma distribution object.
 #'
 #' @param alpha shape parameter.
-#' @param theta scale parameter.
-#' @param lambda rate parameter.
-#' @param mu mean parameter.
+#' @param theta scale of 1/x; acts as a rate of x (`1/theta` is the scale \eqn{\beta} of the usual parametrization).
+#' @param lambda rate of 1/x; acts as a scale of x (equals the scale \eqn{\beta} of the usual parametrization).
+#' @param mu mean of 1/x.
 #'
-#' @note Parameter meanings are on the inverse scale, e.g., `mu` is the mean of 1/x.
+#' @details
+#' The distribution is parametrized through the gamma distribution of \eqn{1/x}: if \eqn{x} follows the inverse gamma
+#' distribution, \eqn{1/x} follows the [Gamma()] distribution with the same parameters (`alpha` and one of `theta`,
+#' `lambda`, `mu`). The parameters other than the shape are therefore defined on the inverse scale.
+#'
+#' In terms of the usual parametrization with density
+#' \deqn{f(x) = \frac{\beta^\alpha}{\Gamma(\alpha)} x^{-\alpha-1} \exp(-\beta / x),}
+#' \eqn{\lambda = \beta}, \eqn{\theta = 1/\beta}, and \eqn{\mu = \alpha/\beta}. For example, the mean of \eqn{x} is
+#' \eqn{\beta / (\alpha - 1) = \lambda / (\alpha - 1)} for \eqn{\alpha > 1}.
 #' @family distributions
 #' @export
 InverseGamma <- function(alpha, theta, lambda, mu) {
@@ -41,7 +49,7 @@ InverseGammaScale <- S7::new_class(
       name = "Inverse gamma",
       support = Real(min=0),
       alpha = Parameter("alpha", "shape", "\\alpha", alpha, Real(min=0)),
-      theta = Parameter("theta", "scale", "\\theta", theta, Real(min=0))
+      theta = Parameter("theta", "scale of 1/x", "\\theta", theta, Real(min=0))
     )
   }
 )
@@ -58,7 +66,7 @@ InverseGammaRate <- S7::new_class(
       name = "Inverse gamma",
       support = Real(min=0),
       alpha  = Parameter("alpha", "shape", "\\alpha",  alpha,  Real(min=0)),
-      lambda = Parameter("lambda", "rate", "\\lambda", lambda, Real(min=0))
+      lambda = Parameter("lambda", "rate of 1/x", "\\lambda", lambda, Real(min=0))
     )
   }
 )
@@ -75,7 +83,7 @@ InverseGammaMean <- S7::new_class(
       name = "Inverse gamma",
       support = Real(min=0),
       alpha  = Parameter("alpha", "shape", "\\alpha", alpha,  Real(min=0)),
-      mu     = Parameter("mu",    "inverse mean",  "\\mu",    mu,     Real(min=0))
+      mu     = Parameter("mu",    "mean of 1/x",  "\\mu",    mu,     Real(min=0))
     )
   }
 )

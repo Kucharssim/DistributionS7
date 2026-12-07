@@ -20,6 +20,9 @@ Uniform <- S7::new_class(
       min = Parameter("min", "lower bound", "\\text{min}", min, Real()),
       max = Parameter("max", "upper bound", "\\text{max}", max, Real())
     )
+  },
+  validator = function(self) {
+    if (self@min@value >= self@max@value) return("`min` must be smaller than `max`.")
   }
 )
 

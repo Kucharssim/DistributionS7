@@ -37,3 +37,26 @@ testthat::test_that("Parameter methods work", {
   testthat::expect_equal(d@mu@value, 1)
 
 })
+
+testthat::test_that("distributions with jointly constrained parameters are validated", {
+  testthat::expect_error(Uniform(min=3, max=1), "`min` must be smaller than `max`")
+  testthat::expect_error(Uniform(min=1, max=1), "`min` must be smaller than `max`")
+  testthat::expect_error(Triangular(a=2, b=1, c=1.5), "`a` \\(minimum\\) must be smaller than `b`")
+  testthat::expect_error(Triangular(a=0, b=1, c=2), "`c` \\(mode\\) must be between")
+  testthat::expect_error(Triangular(a=0, b=1, c=-1), "`c` \\(mode\\) must be between")
+  testthat::expect_no_error(Triangular(a=0, b=1, c=0))
+
+  # parameters are set at once, so intermediate invalid states do not fail the validation
+  dist <- Uniform(min=0, max=1)
+  parameter_values(dist) <- list(min=5, max=10)
+  testthat::expect_equal(parameter_values(dist), list(min=5, max=10))
+  testthat::expect_error(parameter_values(dist) <- list(min=20), "`min` must be smaller than `max`")
+
+  x <- withr::with_seed(1, stats::runif(50, 5, 10))
+  testthat::expect_equal(parameter_values(fit(Uniform(min=0, max=1), Mle(), x)), list(min=min(x), max=max(x)))
+
+  y <- withr::with_seed(1, rng(Triangular(a=5, b=10, c=6), 200))
+  fitted <- suppressMessages(fit(Triangular(a=0, b=1, c=0.5), Mle(), y))
+  testthat::expect_lte(fitted@a@value, min(y))
+  testthat::expect_gte(fitted@b@value, max(y))
+})

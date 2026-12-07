@@ -23,9 +23,12 @@
 * `parameter_inference()` with `DefaultMethod()` for the shifted exponential distribution failed with "subscript out of bounds" when both parameters were free, and gave wrong intervals when one was fixed (the shift was ignored). It now computes exact intervals for the rate/scale and the shift from pivotal quantities.
 * `Bootstrap(ci_method = "basic")` no longer fails after resampling for distributions with nested parameters (e.g., shifted distributions).
 * Laplace `Mme()` with a fixed `mu` no longer fails with "object 'mu' not found".
+* `Uniform()` validates that `min < max`, and `Triangular()` that `a < b` and `a <= c <= b`, with clear error messages. Previously, invalid parameters were accepted (and Uniform failed later with an error about its support).
+* `parameter_values<-` and `parameter_uvalues<-` set all parameters at once, so that the distribution is validated only after all parameters are updated. Previously, validators constraining several parameters jointly could fail on intermediate states (e.g., setting `min` above the old `max` before updating `max`).
 * Start values of numerical optimization (from the `start` estimator, a start list, or `parameter_start()`) are only applied to free parameters, so they can no longer overwrite fixed parameters.
 
 ## Changed
+* Inverse gamma: the documentation explains that `theta`, `lambda` and `mu` are defined on 1/x (the scale, rate, and mean of 1/x), and how they relate to the usual parametrization. The parameter names are now "scale of 1/x", "rate of 1/x", and "mean of 1/x". The parametrization itself is unchanged.
 * `nfree()` and `nfixed()` count the dimensions of the unconstrained parameter space, i.e., vector-valued parameters count with their degrees of freedom (e.g., K-1 for the weights of a mixture of K components). This affects the degrees of freedom of information criteria for such distributions.
 * Upgraded to be compatible with S7 1.0.0.
 * Labels in PDF/CDF/QF plots are drawn after everything else, so they are layed on top of all layers (and always visible).

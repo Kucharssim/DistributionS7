@@ -265,17 +265,7 @@ S7::method(parameter_values, Distribution) <- function(distribution, which = "al
 })
 
 S7::method(`parameter_values<-`, Distribution) <- function(distribution, value) {
-  for (key in names(value)) {
-    if(!S7::prop_exists(distribution, key) || !(S7::prop(distribution, key) |> is.parameter())) {
-      rlang::warn(sprintf("Parameter `%s` was not found", key))
-      next
-    }
-    par <- S7::prop(distribution, key)
-    par@value <- value[[key]]
-    S7::prop(distribution, key) <- par
-  }
-
-  return(distribution)
+  set_parameters(distribution, value, function(par, value) { par@value <- value; par })
 }
 
 #' @rdname parameter-properties
@@ -295,15 +285,21 @@ S7::method(parameter_uvalues, Distribution) <- function(distribution, which = "a
 })
 
 S7::method(`parameter_uvalues<-`, Distribution) <- function(distribution, value) {
+  set_parameters(distribution, value, function(par, value) { par@uvalue <- value; par })
+}
+
+# update the parameters named in `value` with `setter`; all parameters are set at once, so that the distribution is
+# validated only after all of them are updated (its validator may constrain several parameters jointly, e.g., min < max)
+set_parameters <- function(distribution, value, setter) {
+  updates <- list()
   for (key in names(value)) {
     if(!S7::prop_exists(distribution, key) || !(S7::prop(distribution, key) |> is.parameter())) {
       rlang::warn(sprintf("Parameter `%s` was not found", key))
       next
     }
-    par <- S7::prop(distribution, key)
-    par@uvalue <- value[[key]]
-    S7::prop(distribution, key) <- par
+    updates[[key]] <- setter(S7::prop(distribution, key), value[[key]])
   }
+  if (length(updates) > 0) S7::props(distribution) <- updates
 
   return(distribution)
 }

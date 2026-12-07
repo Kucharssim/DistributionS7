@@ -455,3 +455,13 @@ testthat::test_that("`ShiftedExponential` distribution (scale parametrization) f
   testthat::expect_equal(cdf(dist, x), pexp(x - dist@shift@value, rate=1/dist@beta@value))
   testthat::expect_equal(qf(dist, cdf(dist, x)), x)
 })
+
+testthat::test_that("`InverseGamma` parameters are defined on 1/x", {
+  # usual parametrization: f(x) = beta^alpha / Gamma(alpha) x^(-alpha-1) exp(-beta/x)
+  dinvgamma <- function(x, alpha, beta) exp(alpha*log(beta) - lgamma(alpha) - (alpha+1)*log(x) - beta/x)
+  x <- c(0.2, 0.5, 1, 3)
+
+  testthat::expect_equal(pdf(InverseGamma(alpha=3, lambda=2), x), dinvgamma(x, 3, beta=2))
+  testthat::expect_equal(pdf(InverseGamma(alpha=3, theta=2),  x), dinvgamma(x, 3, beta=1/2))
+  testthat::expect_equal(pdf(InverseGamma(alpha=3, mu=2),     x), dinvgamma(x, 3, beta=3/2))
+})

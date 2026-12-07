@@ -9,17 +9,24 @@ InverseGamma(alpha, theta, lambda, mu)
 \arguments{
 \item{alpha}{shape parameter.}
 
-\item{theta}{scale parameter.}
+\item{theta}{scale of 1/x; acts as a rate of x (\code{1/theta} is the scale \eqn{\beta} of the usual parametrization).}
 
-\item{lambda}{rate parameter.}
+\item{lambda}{rate of 1/x; acts as a scale of x (equals the scale \eqn{\beta} of the usual parametrization).}
 
-\item{mu}{mean parameter.}
+\item{mu}{mean of 1/x.}
 }
 \description{
 Create an inverse gamma distribution object.
 }
-\note{
-Parameter meanings are on the inverse scale, e.g., \code{mu} is the mean of 1/x.
+\details{
+The distribution is parametrized through the gamma distribution of \eqn{1/x}: if \eqn{x} follows the inverse gamma
+distribution, \eqn{1/x} follows the \code{\link[=Gamma]{Gamma()}} distribution with the same parameters (\code{alpha} and one of \code{theta},
+\code{lambda}, \code{mu}). The parameters other than the shape are therefore defined on the inverse scale.
+
+In terms of the usual parametrization with density
+\deqn{f(x) = \frac{\beta^\alpha}{\Gamma(\alpha)} x^{-\alpha-1} \exp(-\beta / x),}
+\eqn{\lambda = \beta}, \eqn{\theta = 1/\beta}, and \eqn{\mu = \alpha/\beta}. For example, the mean of \eqn{x} is
+\eqn{\beta / (\alpha - 1) = \lambda / (\alpha - 1)} for \eqn{\alpha > 1}.
 }
 \seealso{
 Other distributions:

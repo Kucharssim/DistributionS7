@@ -25,6 +25,10 @@ Triangular <- S7::new_class(
       c = Parameter("c", "mode",    "c", c, Real()),
       epsilon = 1e-2
     )
+  },
+  validator = function(self) {
+    if (self@a@value >= self@b@value) return("`a` (minimum) must be smaller than `b` (maximum).")
+    if (self@c@value < self@a@value || self@c@value > self@b@value) return("`c` (mode) must be between `a` and `b`.")
   }
 )
 
@@ -107,27 +111,33 @@ S7::method(variance, Triangular)  <- function(distribution, ...) {
 }
 
 S7::method(parameter_start, Triangular) <- function(distribution, data) {
-  if (!distribution@a@fixed) {
+  # the parameters are modified as copies and set at once, as the distribution is valid only if a <= c <= b
+  a <- distribution@a
+  b <- distribution@b
+  c <- distribution@c
+
+  if (!a@fixed) {
     m <- min(data)
-    distribution@a@value <- m - distribution@epsilon
-    distribution@a@support@max <- m
+    a@value <- m - distribution@epsilon
+    a@support@max <- m
   } else {
-    m <- distribution@a@value
+    m <- a@value
   }
 
-  if (!distribution@b@fixed) {
+  if (!b@fixed) {
     M <- max(data)
-    distribution@b@value <- M + distribution@epsilon
-    distribution@b@support@min <- M
+    b@value <- M + distribution@epsilon
+    b@support@min <- M
   } else {
-    M <- distribution@b@value
+    M <- b@value
   }
 
-  if (!distribution@c@fixed) {
-    distribution@c@value <- 3*mean(data) - m - M
-    distribution@c@support@min <- m
-    distribution@c@support@max <- M
+  if (!c@fixed) {
+    c@value <- 3*mean(data) - m - M
+    c@support@min <- m
+    c@support@max <- M
   }
 
+  S7::props(distribution) <- list(a = a, b = b, c = c)
   return(distribution)
 }
