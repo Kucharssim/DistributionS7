@@ -1,8 +1,10 @@
 #' @title Mixture distribution
 #' @description Create a finite mixture of continuous distributions.
 #'
-#' @param components A list of at least two objects of class [DistributionContinuous][distributions].
-#' @param weights Mixture weights: a numeric vector of the same length as `components`, with elements in \eqn{[0, 1]}
+#' @param ... At least two objects of class [DistributionContinuous][distributions], the mixture components.
+#'   Components can be named (e.g., `a = Normal(0, 1)`); unnamed components are named by their position (`c1`, `c2`,
+#'   ...). Names must be unique.
+#' @param weights Mixture weights: a numeric vector with one element per component, with elements in \eqn{[0, 1]}
 #'   that sum to 1. Defaults to equal weights. Can be fixed with [fixed()].
 #'
 #' @details
@@ -15,8 +17,12 @@
 #' The support of the mixture spans from the smallest lower bound to the largest upper bound of the component
 #' supports.
 #'
+#' The parameters of the components are accessed by the component name and the parameter key, separated by a dot
+#' (e.g., `c1.mu`, `c2.sigma`); the mixture weights by `weights`.
+#'
 #' @examples
-#' mix <- MixtureContinuous(list(Normal(0, 1), Normal(3, 0.5)), weights = c(0.7, 0.3))
+#' mix <- MixtureContinuous(Normal(0, 1), Normal(3, 0.5), weights = c(0.7, 0.3))
+#' parameter_values(mix)
 #' pdf(mix, c(0, 3))
 #' cdf(mix, 1)
 #' qf(mix, 0.5)
@@ -37,8 +43,14 @@ MixtureContinuous <- S7::new_class(
       }
     )
   ),
-  constructor = function(components, weights) {
+  constructor = function(..., weights) {
+    components <- rlang::list2(...)
     K <- length(components)
+    # unnamed components are named by their position
+    nms <- if (is.null(names(components))) rep("", K) else names(components)
+    nms[nms == ""] <- paste0("c", seq_len(K))[nms == ""]
+    if (anyDuplicated(nms)) cli::cli_abort("Component names must be unique, found duplicated {.val {unique(nms[duplicated(nms)])}}.")
+    names(components) <- nms
     if (missing(weights)) weights <- rep(1/K, K)
     if (length(weights) != K) cli::cli_abort("{.arg weights} must have the same length as {.arg components} ({K}).")
 
@@ -140,4 +152,79 @@ S7::method(variance, MixtureContinuous) <- function(distribution, ...) {
   means <- vapply(distribution@components, expectation, numeric(1), ...)
   vars <- vapply(distribution@components, variance, numeric(1), ...)
   sum(w * (vars + means^2)) - sum(w * means)^2
+}
+
+
+# parameters of the mixture: the weights, followed by the parameters of the components; the parameters of a component
+# are prefixed by the component name (e.g., `a.mu`), and the key of each returned parameter is set to that flat name
+S7::method(parameters, MixtureContinuous) <- function(distribution, which = c("all", "free", "fixed"), ...) {
+  which <- match.arg(which)
+
+  weights <- distribution@weights
+  include_weights <- which == "all" || (which == "free") == weights@free
+  pars <- if (include_weights) list(weights = weights) else list()
+
+  for (nm in names(distribution@components)) {
+    comp_pars <- parameters(distribution@components[[nm]], which = which)
+    keys <- paste0(nm, ".", names(comp_pars))
+    for (i in seq_along(comp_pars)) {
+      par <- comp_pars[[i]]
+      par@key <- keys[[i]]
+      pars[[keys[[i]]]] <- par
+    }
+  }
+
+  return(pars)
+}
+
+# split named values by the component they belong to, and set them with `setter` (the values or the uvalues setter)
+set_mixture_values <- function(distribution, value, setter) {
+  value <- as.list(value)
+  matched <- logical(length(value))
+
+  if (!is.null(value[["weights"]])) {
+    distribution@weights <- setter(distribution@weights, value[["weights"]])
+    matched[names(value) == "weights"] <- TRUE
+  }
+
+  for (nm in names(distribution@components)) {
+    prefix <- paste0(nm, ".")
+    idx <- startsWith(names(value), prefix) & !matched
+    if (!any(idx)) next
+    sub <- value[idx]
+    names(sub) <- substring(names(sub), nchar(prefix) + 1)
+    distribution@components[[nm]] <- setter(distribution@components[[nm]], sub)
+    matched <- matched | idx
+  }
+
+  for (key in names(value)[!matched]) rlang::warn(sprintf("Parameter `%s` was not found", key))
+
+  return(distribution)
+}
+
+S7::method(`parameter_values<-`, MixtureContinuous) <- function(distribution, value) {
+  set_mixture_values(distribution, value, function(object, value) {
+    if (is.parameter(object)) object@value <- value else parameter_values(object) <- value
+    object
+  })
+}
+
+# the default method recreates the distribution from its (flat) parameter values, which does not apply to mixtures;
+# the parameters are validated when they are set, so the estimates are set in place and the object is validated
+S7::method(fit_distribution, list(MixtureContinuous, Estimator)) <- function(distribution, estimator, data) {
+  estimates <- parameter_estimates(distribution, estimator, data)
+  parameter_values(distribution) <- estimates
+
+  distribution@support <- mixture_support(distribution@components)
+  S7::validate(distribution)
+
+  assertthat::assert_that(all(inside(distribution, data)), msg = "data are outside of the distribution support")
+  return(distribution)
+}
+
+S7::method(`parameter_uvalues<-`, MixtureContinuous) <- function(distribution, value) {
+  set_mixture_values(distribution, value, function(object, value) {
+    if (is.parameter(object)) object@uvalue <- value else parameter_uvalues(object) <- value
+    object
+  })
 }

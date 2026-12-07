@@ -193,11 +193,11 @@ rargs <- S7::new_generic("rargs", "distribution")
 #'
 #' @name parameter-properties
 #' @export
-parameters <- S7::new_generic("parameters", "distribution", function(distribution, which = c("all", "free", "fixed")) {
+parameters <- S7::new_generic("parameters", "distribution", function(distribution, which = c("all", "free", "fixed"), ...) {
   S7::S7_dispatch()
 })
 
-S7::method(parameters, Distribution) <- function(distribution, which = c("all", "free", "fixed")) {
+S7::method(parameters, Distribution) <- function(distribution, which = c("all", "free", "fixed"), ...) {
   which <- match.arg(which)
   props <- S7::props(distribution)
   is_par <- vapply(props, is.parameter, logical(1))
@@ -328,8 +328,10 @@ nfree <- S7::new_generic("nfree", "distribution", function(distribution) {
   S7::S7_dispatch()
 })
 
+# the number of free (fixed) parameters counts the dimensions of the unconstrained parameter space, such that vector
+# valued parameters count with their degrees of freedom (e.g., K-1 for weights on a simplex of length K)
 S7::method(nfree, Distribution) <- function(distribution) {
-  parameter_properties(distribution, "free") |> unlist() |> sum()
+  parameter_uvalues(distribution, which = "free") |> lengths() |> sum()
 }
 
 #' @rdname parameter-properties
@@ -339,7 +341,7 @@ nfixed <- S7::new_generic("nfixed", "distribution", function(distribution) {
 })
 
 S7::method(nfixed, Distribution) <- function(distribution) {
-  parameter_properties(distribution, "fixed") |> unlist() |> sum()
+  parameter_uvalues(distribution, which = "fixed") |> lengths() |> sum()
 }
 
 # from support.R

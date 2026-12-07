@@ -2,9 +2,11 @@
 
 ## Added
 * Maximum spacing estimator `Mse()` for continuous distributions. Unlike the MLE, it remains well defined when the likelihood is unbounded, e.g., for the shift of shifted distributions with shape parameter below 1.
+* Support for mixtures (currently not thoroughly tested).
 
 ## Fixed
 * Setting parameter values of shifted distributions (`parameter_values<-`, `parameter_uvalues<-`) now also sets the parameters of the unshifted distribution. Previously, generic numerical optimization (e.g., `Mle(optim = TRUE)`) only estimated the shift.
+* Improved stability of SkewedGeneralizedT
 
 ## Changed
 * Upgraded to be compatible with S7 1.0.0.

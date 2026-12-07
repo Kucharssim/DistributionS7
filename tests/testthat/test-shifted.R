@@ -70,3 +70,11 @@ testthat::test_that("normal theory inference works for shifted distributions", {
   # the interval of the shift respects its support
   testthat::expect_lte(result[["upper"]][3], min(x))
 })
+
+testthat::test_that("Mle(optim = TRUE) estimates all parameters of a shifted distribution", {
+  x <- withr::with_seed(1, rng(ShiftedLogNormal(mu = 0, sigma = 0.5, shift = 2), 500))
+  d <- ShiftedLogNormal(mu = 0, sigma = 0.5, shift = 1.5)
+
+  estimates <- suppressWarnings(parameter_estimates(d, Mle(optim = TRUE), x))
+  testthat::expect_named(estimates, c("mu", "sigma", "shift"), ignore.order = TRUE)
+})

@@ -4,12 +4,14 @@
 \alias{MixtureContinuous}
 \title{Mixture distribution}
 \usage{
-MixtureContinuous(components, weights)
+MixtureContinuous(..., weights)
 }
 \arguments{
-\item{components}{A list of at least two objects of class \link[=distributions]{DistributionContinuous}.}
+\item{...}{At least two objects of class \link[=distributions]{DistributionContinuous}, the mixture components.
+Components can be named (e.g., \code{a = Normal(0, 1)}); unnamed components are named by their position (\code{c1}, \code{c2},
+...). Names must be unique.}
 
-\item{weights}{Mixture weights: a numeric vector of the same length as \code{components}, with elements in \eqn{[0, 1]}
+\item{weights}{Mixture weights: a numeric vector with one element per component, with elements in \eqn{[0, 1]}
 that sum to 1. Defaults to equal weights. Can be fixed with \code{\link[=fixed]{fixed()}}.}
 }
 \description{
@@ -24,9 +26,13 @@ are computed from the moments of the components.
 
 The support of the mixture spans from the smallest lower bound to the largest upper bound of the component
 supports.
+
+The parameters of the components are accessed by the component name and the parameter key, separated by a dot
+(e.g., \code{c1.mu}, \code{c2.sigma}); the mixture weights by \code{weights}.
 }
 \examples{
-mix <- MixtureContinuous(list(Normal(0, 1), Normal(3, 0.5)), weights = c(0.7, 0.3))
+mix <- MixtureContinuous(Normal(0, 1), Normal(3, 0.5), weights = c(0.7, 0.3))
+parameter_values(mix)
 pdf(mix, c(0, 3))
 cdf(mix, 1)
 qf(mix, 0.5)

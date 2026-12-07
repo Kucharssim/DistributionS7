@@ -83,3 +83,9 @@ S7::method(constrain, list(Simplex, S7::class_numeric)) <- function(object, x) {
   e <- exp(z - max(z))
   e / sum(e)
 }
+
+S7::method(derivative, list(Simplex, S7::class_numeric)) <- function(object, x) {
+  rlang::warn(
+    message = "derivative not yet implemented for simplex parameters", 
+    .frequency = "once", .frequency_id = "derivative_simplex_not_implemented")
+}

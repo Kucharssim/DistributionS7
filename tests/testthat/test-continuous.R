@@ -346,6 +346,21 @@ testthat::test_that("`SkewedGeneralizedT` distribution functions work", {
   testthat::expect_equal(qf(dist, cdf(dist, x)), x)
 })
 
+testthat::test_that("`SkewedGeneralizedT` log-density is numerically stable for extreme parameters", {
+  # sgt::dsgt returns log-densities of ~1e113 here due to catastrophic cancellation
+  dist <- SkewedGeneralizedT(mu=41.6, sigma=3.6e146, lambda=0.999999999995, p=2.2e-128, q=2.4e-46)
+  testthat::expect_true(all(pdf(dist, c(-1, 0, 1), log=TRUE) < 0))
+
+  dist <- SkewedGeneralizedT(mu=0, sigma=1, lambda=0, p=2, q=2)
+  set.seed(1)
+  x <- rng(dist, 200)
+  unconstrained <- fit(dist, estimator=Mle(optim=FALSE, constrained=FALSE, silent=TRUE), data=x)
+  constrained   <- fit(dist, estimator=Mle(optim=FALSE, constrained=TRUE, silent=TRUE), data=x)
+  testthat::expect_equal(
+    likelihood(unconstrained, x), likelihood(constrained, x), tolerance=1e-4
+  )
+})
+
 testthat::test_that("`Gompertz` distribution functions work", {
   dist <- Gompertz(eta=2, beta=1)
   x <- rng(dist, 10)

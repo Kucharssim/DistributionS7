@@ -62,9 +62,10 @@ parameter_estimates <- S7::new_generic("parameter_estimates", c("distribution","
   }
 
   data <- stats::na.omit(data)
-  # override custom methods if optim requested
+  # bypass custom methods if optim requested; the distribution keeps its class so that the parameter accessors of
+  # distributions with nested parameters (e.g., mixtures) still apply
   if (S7::S7_inherits(estimator, Mle) && estimator@optim)
-    distribution <- S7::super(distribution, Distribution)
+    return(optimize_parameters(distribution, estimator, data, mle_objective))
 
   S7::S7_dispatch()
 })
@@ -74,9 +75,11 @@ S7::method(parameter_estimates, list(Distribution, Mle)) <- function(distributio
   if (!estimator@optim && !estimator@silent)
     rlang::inform(message = "Using numerical optimization to find parameter estimates...")
 
-  objective <- function(d, data) likelihood(d, data, log=TRUE, factor=-2)
-  optimize_parameters(distribution, estimator, data, objective)
+  optimize_parameters(distribution, estimator, data, mle_objective)
 }
+
+# -2 times the log-likelihood (objective of the maximum likelihood estimator)
+mle_objective <- function(distribution, data) likelihood(distribution, data, log=TRUE, factor=-2)
 
 S7::method(parameter_estimates, list(DistributionContinuous, Mse)) <- function(distribution, estimator, data) {
   optimize_parameters(distribution, estimator, data, spacings_objective)
@@ -96,36 +99,37 @@ optimize_parameters <- function(distribution, estimator, data, objective) {
   }
 
   if (estimator@constrained) {
-    start <- parameter_values(distribution, which="free")
+    check_box_constraints(distribution)
+    skeleton <- parameter_values(distribution, which="free")
 
     fn <- function(par, d, data) {
-      parameter_values(d) <- par
+      parameter_values(d) <- utils::relist(par, skeleton)
       objective(d, data)
     }
 
     # determine limits of optimization
-    support <- parameter_properties(distribution, "support")
-    lower <- lapply(support, S7::prop, "min")
-    upper <- lapply(support, S7::prop, "max")
+    support <- parameter_properties(distribution, "support", which="free")
+    lower <- unlist(lapply(support, S7::prop, "min"))
+    upper <- unlist(lapply(support, S7::prop, "max"))
 
     result <- try(
       stats::optim(
-        par=start, fn=fn, d=distribution, data=data,
+        par=unlist(skeleton), fn=fn, d=distribution, data=data,
         method=estimator@method, lower=lower, upper=upper,
         control=estimator@control, hessian=FALSE),
       silent=TRUE
     )
   } else {
-    start <- parameter_uvalues(distribution, which="free")
+    skeleton <- parameter_uvalues(distribution, which="free")
 
     fn <- function(par, d, data) {
-      parameter_uvalues(d) <- par
+      parameter_uvalues(d) <- utils::relist(par, skeleton)
       objective(d, data)
     }
 
     result <- try(
       stats::optim(
-        par=start, fn=fn, d=distribution, data=data,
+        par=unlist(skeleton), fn=fn, d=distribution, data=data,
         method=estimator@method,
         control=estimator@control, hessian=FALSE),
       silent=TRUE
@@ -138,9 +142,9 @@ optimize_parameters <- function(distribution, estimator, data, objective) {
   )
 
   if(estimator@constrained) {
-    parameter_values(distribution) <- result[["par"]]
+    parameter_values(distribution) <- utils::relist(result[["par"]], skeleton)
   } else {
-    parameter_uvalues(distribution) <- result[["par"]]
+    parameter_uvalues(distribution) <- utils::relist(result[["par"]], skeleton)
   }
 
   estimates <- parameter_values(distribution, which="free")
@@ -319,25 +323,38 @@ S7::method(parameter_inference, list(Distribution, Bootstrap)) <- function(distr
 }
 
 # helpers----
+
+# box constraints (e.g., L-BFGS-B) cannot express parameters whose support is not an interval
+check_box_constraints <- function(distribution) {
+  support <- parameter_properties(distribution, "support", which="free")
+  simplex <- vapply(support, S7::S7_inherits, logical(1), class=Simplex)
+  if (any(simplex)) rlang::abort(c(
+    "Constrained optimization is not supported for parameters on a simplex.",
+    i = sprintf("Parameter(s): %s.", paste0("`", names(support)[simplex], "`", collapse=", ")),
+    i = "Use `constrained = FALSE`."
+  ))
+}
+
 compute_vcov <- function(distribution, data, constrained, control) {
   if (constrained) {
-    start <- parameter_values(distribution, which="free")
+    check_box_constraints(distribution)
+    skeleton <- parameter_values(distribution, which="free")
 
     objective <- function(par, d, data) {
-      parameter_values(d) <- par
+      parameter_values(d) <- utils::relist(par, skeleton)
       likelihood(d, data, log=TRUE, factor=-1)
     }
   } else {
-    start <- parameter_uvalues(distribution, which="free")
+    skeleton <- parameter_uvalues(distribution, which="free")
 
     objective <- function(par, d, data) {
-      parameter_uvalues(d) <- par
+      parameter_uvalues(d) <- utils::relist(par, skeleton)
       likelihood(d, data, log=TRUE, factor=-1)
     }
   }
 
   hessian <- try(
-    stats::optimHess(par=start, fn=objective, d=distribution, data=data, control=control),
+    stats::optimHess(par=unlist(skeleton), fn=objective, d=distribution, data=data, control=control),
     silent=TRUE
   )
 

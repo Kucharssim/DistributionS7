@@ -13,7 +13,7 @@
 \alias{nfixed}
 \title{Parameter properties}
 \usage{
-parameters(distribution, which = c("all", "free", "fixed"))
+parameters(distribution, which = c("all", "free", "fixed"), ...)
 
 parameter_properties(
   distribution,
