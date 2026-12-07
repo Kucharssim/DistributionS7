@@ -278,3 +278,28 @@ testthat::test_that("start values do not overwrite fixed parameters", {
 
   testthat::expect_equal(parameter_values(set_start_values(dist, list(shape = 2, scale = 99))), list(shape = 2, scale = 3))
 })
+
+testthat::test_that("SkewT and SkewCauchy can be fitted", {
+  x <- withr::with_seed(1, rng(SkewT(xi=1, omega=2, alpha=3, nu=5), 300))
+
+  fitted <- suppressMessages(fit(SkewT(xi=0, omega=1, alpha=0, nu=10), Mle(), x))
+  testthat::expect_equal(unlist(parameter_values(fitted)), c(xi=1, omega=2, alpha=3, nu=5), tolerance=0.2)
+
+  # the start values keep fixed parameters
+  start <- parameter_start(SkewT(xi=0, omega=1, alpha=0, nu=fixed(5)), x)
+  testthat::expect_equal(start@nu@value, 5)
+  testthat::expect_true(start@nu@fixed)
+  start <- parameter_start(SkewT(xi=fixed(0), omega=1, alpha=0, nu=5), x)
+  testthat::expect_equal(start@xi@value, 0)
+
+  fitted <- suppressMessages(fit(SkewT(xi=0, omega=1, alpha=0, nu=fixed(5)), Mle(), x))
+  testthat::expect_equal(fitted@nu@value, 5)
+  testthat::expect_true(fitted@nu@fixed)
+
+  y <- withr::with_seed(1, rng(SkewCauchy(xi=1, omega=2, alpha=3), 300))
+  fitted <- suppressMessages(fit(SkewCauchy(xi=0, omega=1, alpha=0), Mle(), y))
+  testthat::expect_equal(unlist(parameter_values(fitted)), c(xi=1, omega=2, alpha=3), tolerance=0.2)
+
+  result <- suppressMessages(parameter_inference(SkewCauchy(xi=0, omega=1, alpha=0), DefaultMethod(), y))
+  testthat::expect_equal(result$key, c("xi", "omega", "alpha"))
+})

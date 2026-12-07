@@ -152,20 +152,16 @@ S7::method(parameter_estimates, list(SkewNormal, Mme)) <- function(distribution,
   return(estimates)
 }
 
-S7::method(parameter_start, SkewCauchy) <- function(distribution, data) {
-  pars <- recreate_parameters(distribution)
-  d <- do.call(skew_normal, pars)
-  pars <- parameter_start(d, data) |> recreate_parameters()
-  distribution <- do.call(skew_cauchy, pars)
-  return(distribution)
+# start values of the location, scale and slant from the skew normal fitted by the method of moments; the remaining
+# parameters (e.g., nu of the skew t) and fixed parameters are kept
+skew_normal_start <- function(distribution, data) {
+  d <- SkewNormal(distribution@xi@value, distribution@omega@value, distribution@alpha@value)
+  for (key in c("xi", "omega", "alpha")) S7::prop(d, key)@fixed <- S7::prop(distribution, key)@fixed
+  # heavy tailed data typically exceed the maximal skewness of the skew normal; the start values are still usable
+  d <- suppressWarnings(parameter_start(d, data))
+  set_start_values(distribution, parameter_values(d))
 }
 
-S7::method(parameter_start, SkewT) <- function(distribution, data) {
-  pars <- recreate_parameters(distribution)
-  pars[["nu"]] <- NULL
-  d <- do.call(skew_normal, pars)
-  pars <- parameter_start(d, data) |> recreate_parameters()
-  pars[["nu"]] <- distribution@nu@value
-  distribution <- do.call(skew_t, pars)
-  return(distribution)
-}
+S7::method(parameter_start, SkewCauchy) <- function(distribution, data) skew_normal_start(distribution, data)
+
+S7::method(parameter_start, SkewT) <- function(distribution, data) skew_normal_start(distribution, data)

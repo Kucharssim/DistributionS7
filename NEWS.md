@@ -19,6 +19,7 @@
 * Weibull `Mme()` returned a scale estimate when the scale was fixed (and none when the shape was fixed). As a consequence, `Mle()` with a fixed scale overwrote it with the moment estimate during the start, and estimated the shape for the wrong scale.
 * Wald `cdf()` no longer returns `NaN` for large `lambda / mu` (above ~355), where `exp(2 * lambda / mu)` overflowed; the cdf is computed on the log scale, and the upper tail directly instead of as `1 - cdf`. `cdf(..., log.p = TRUE)` no longer errors. As a consequence, `qf()` and plots work for such distributions.
 * Wald `qf()` solves for the quantile to high precision (previously ~1e-4 relative error) and on the requested tail and scale.
+* `fit()` and `parameter_inference()` of the skew t and skew Cauchy distributions no longer fail with "object 'skew_normal' not found". The start values come from the method of moments estimates of the skew normal, and keep the fixed parameters (previously, a fixed `nu` of the skew t would have become free).
 * Start values of numerical optimization (from the `start` estimator, a start list, or `parameter_start()`) are only applied to free parameters, so they can no longer overwrite fixed parameters.
 
 ## Changed
