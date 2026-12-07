@@ -42,20 +42,28 @@ S7::method(pdf_fn, Triangular) <- function(distribution) function(x, a, b, c, lo
 }
 
 S7::method(cdf_fn, Triangular) <- function(distribution) function(q, a, b, c, lower.tail = TRUE, log.p = FALSE) {
-  lcdf <- rep(NA_real_, length(q))
+  # log of the lower (lcdf) and upper (lccdf) tail probabilities; the tail that has a closed form in the respective
+  # region is computed directly, the other as its complement
+  lcdf  <- rep(NA_real_, length(q))
+  lccdf <- rep(NA_real_, length(q))
 
-  lcdf[q < a] <- -Inf
-  lcdf[q > b] <- 0
+  below <- q <= a
+  above <- q >= b
+  left  <- q > a & q <= c
+  right <- q > c & q < b
 
-  left  <- q >= a & q <= c
-  right <- q <= b & q > c
+  lcdf[below] <- -Inf
+  lccdf[below] <- 0
+  lcdf[above] <- 0
+  lccdf[above] <- -Inf
 
-  lcdf[left]  <- 2*log(q[left]-a)-log(b-a)-log(c-a)
-  lcdf[right] <- log1p(-exp(2*log(b-q[right])-log(b-a)-log(b-c)))
+  lcdf[left]   <- 2*log(q[left]-a) - log(b-a) - log(c-a)
+  lccdf[left]  <- log1p(-exp(lcdf[left]))
+  lccdf[right] <- 2*log(b-q[right]) - log(b-a) - log(b-c)
+  lcdf[right]  <- log1p(-exp(lccdf[right]))
 
-  if(!lower.tail) out <- log1p(-exp(lcdf))
-
-  if (log.p) lcdf else exp(lcdf)
+  out <- if (lower.tail) lcdf else lccdf
+  if (log.p) out else exp(out)
 }
 
 S7::method(qf_fn, Triangular)  <- function(distribution) function(p, a, b, c, lower.tail = TRUE, log.p = FALSE) {

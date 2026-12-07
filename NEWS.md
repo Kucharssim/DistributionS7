@@ -2,13 +2,21 @@
 
 ## Added
 * Maximum spacing estimator `Mse()` for continuous distributions. Unlike the MLE, it remains well defined when the likelihood is unbounded, e.g., for the shift of shifted distributions with shape parameter below 1.
-* Support for mixtures (currently not thoroughly tested).
+* Mixtures of continuous distributions via `MixtureContinuous(...)`, with the components passed as (optionally named) arguments; unnamed components are named `c1`, `c2`, ... The mixture weights are a parameter on the new `Simplex()` support.
+  * Parameters of the components are accessed by flat keys `<component>.<parameter>` (e.g., `c1.mu`), and the weights by `weights`, in `parameters()`, `parameter_values()`, `parameter_values<-` and `parameter_uvalues<-`.
+  * Mixtures can be fitted with `fit()` using numerical optimization (e.g., `Mle()`, `Mse()`). Constrained optimization (`constrained = TRUE`) is not supported for the weights.
+* Numerical optimization supports vector-valued parameters.
 
 ## Fixed
 * Setting parameter values of shifted distributions (`parameter_values<-`, `parameter_uvalues<-`) now also sets the parameters of the unshifted distribution. Previously, generic numerical optimization (e.g., `Mle(optim = TRUE)`) only estimated the shift.
+* `Mle(optim = TRUE)` keeps the class of the distribution, such that all parameters of distributions with nested parameters (e.g., shifted distributions, mixtures) are estimated.
+* Constrained optimization (`constrained = TRUE`) only uses the limits of the free parameters. Previously, the limits were misaligned with the parameters when some parameters were fixed.
 * Improved stability of SkewedGeneralizedT
+* Fixed stretched Beta pdf() (adjustment for jacobian term)
+* Triangular `cdf()` respects `lower.tail = FALSE` (previously, the lower tail was returned), computes the upper tail without cancellation, and no longer returns `NaN` at the lower bound when the mode is at the lower bound.
 
 ## Changed
+* `nfree()` and `nfixed()` count the dimensions of the unconstrained parameter space, i.e., vector-valued parameters count with their degrees of freedom (e.g., K-1 for the weights of a mixture of K components). This affects the degrees of freedom of information criteria for such distributions.
 * Upgraded to be compatible with S7 1.0.0.
 * Labels in PDF/CDF/QF plots are drawn after everything else, so they are layed on top of all layers (and always visible).
 * Labels in PDF/CDF/QF are prettier (larger fontsize, unified style: colored background, black text and borders).

@@ -160,6 +160,23 @@ testthat::test_that("`Triangular` distribution functions work", {
   x <- rng(dist, 10)
 
   testthat::expect_equal(qf(dist, cdf(dist, x)), x)
+
+  # closed form: (q-a)^2 / ((b-a)(c-a)) left of the mode, 1 - (b-q)^2 / ((b-a)(b-c)) right of it
+  q <- c(-1, 0, 1, 2, 3, 4.999, 5, 6)
+  prob <- ifelse(q <= 2, pmax(q, 0)^2 / 10, 1 - pmax(5 - q, 0)^2 / 15)
+  testthat::expect_equal(cdf(dist, q), prob)
+  testthat::expect_equal(cdf(dist, q, lower.tail=FALSE), 1 - prob)
+  testthat::expect_equal(cdf(dist, q, log.p=TRUE), log(prob))
+  testthat::expect_equal(cdf(dist, q, lower.tail=FALSE, log.p=TRUE), log(1 - prob))
+  testthat::expect_equal(qf(dist, cdf(dist, x, lower.tail=FALSE), lower.tail=FALSE), x)
+
+  # the upper tail is computed directly, without cancellation
+  testthat::expect_equal(cdf(dist, 5 - 1e-10, lower.tail=FALSE), 1e-20 / 15)
+
+  # mode at a boundary
+  dist <- Triangular(a=0, b=1, c=0)
+  testthat::expect_equal(cdf(dist, c(0, 0.5, 1)), c(0, 0.75, 1))
+  testthat::expect_equal(cdf(dist, c(0, 0.5, 1), lower.tail=FALSE), c(1, 0.25, 0))
 })
 
 testthat::test_that("`Uniform` distribution functions work", {
