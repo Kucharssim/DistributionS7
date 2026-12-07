@@ -56,7 +56,7 @@ S7::method(parameter_estimates, list(Weibull, Mme)) <- function(distribution, es
     shape <- distribution@shape@value
   }
 
-  if (!distribution@shape@fixed) {
+  if (!distribution@scale@fixed) {
     lm <- log(mean(data))
     estimates[["scale"]] <- exp(lm - lgamma(1 + 1/shape))
   }

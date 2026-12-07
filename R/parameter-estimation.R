@@ -85,17 +85,27 @@ S7::method(parameter_estimates, list(DistributionContinuous, Mse)) <- function(d
   optimize_parameters(distribution, estimator, data, spacings_objective)
 }
 
+# set start values of the free parameters; values of fixed parameters are dropped, so that start values (e.g., from an
+# estimator that also returns fixed parameters) never overwrite them
+set_start_values <- function(distribution, values) {
+  free <- names(parameters(distribution, which="free"))
+  values <- as.list(values)
+  values <- values[names(values) %in% free]
+  if (length(values) > 0) parameter_values(distribution) <- values
+  return(distribution)
+}
+
 # numerical minimization of `objective(distribution, data)` over the free parameters of the distribution;
 # `estimator` provides the start values and the settings of stats::optim
 optimize_parameters <- function(distribution, estimator, data, objective) {
   # try to set intelligent starting values
   if (S7::S7_inherits(estimator@start, Estimator)) {
     estimates <- try(parameter_estimates(distribution, estimator@start, data), silent = TRUE)
-    if (!inherits(estimates, "try-error")) parameter_values(distribution) <- estimates
+    if (!inherits(estimates, "try-error")) distribution <- set_start_values(distribution, estimates)
   } else if (is.function(estimator@start)) {
     distribution <- estimator@start(distribution, data)
   } else if (is.list(estimator@start)) {
-    parameter_values(distribution) <- estimator@start
+    distribution <- set_start_values(distribution, estimator@start)
   }
 
   if (estimator@constrained) {
@@ -179,7 +189,7 @@ parameter_start <- S7::new_generic("parameter_start", "distribution", function(d
 
 S7::method(parameter_start, Distribution) <- function(distribution, data) {
   estimates <- try(parameter_estimates(distribution, Mme(), data), silent=TRUE)
-  if (!inherits(estimates, "try-error")) parameter_values(distribution) <- estimates
+  if (!inherits(estimates, "try-error")) distribution <- set_start_values(distribution, estimates)
   return(distribution)
 }
 

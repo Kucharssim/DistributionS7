@@ -245,3 +245,36 @@ testthat::test_that("InverseGamma MLE respects a fixed second parameter", {
   estimates <- suppressMessages(parameter_estimates(InverseGamma(alpha=1, theta=fixed(1)), Mle(), x))
   testthat::expect_equal(estimates, list(alpha=expected), tolerance=1e-5)
 })
+
+testthat::test_that("Weibull estimation respects fixed parameters", {
+  x <- withr::with_seed(1, stats::rweibull(200, shape=2, scale=1.5))
+
+  # Mme returns only the free parameters
+  testthat::expect_named(parameter_estimates(Weibull(1, fixed(3)), Mme(), x), "shape")
+  testthat::expect_equal(
+    parameter_estimates(Weibull(fixed(2), 1), Mme(), x),
+    list(scale = exp(log(mean(x)) - lgamma(1 + 1/2)))
+  )
+
+  # Mle with the scale fixed: the shape is estimated given the fixed scale
+  expected <- stats::optimize(\(k) sum(stats::dweibull(x, k, 3, log=TRUE)), c(0.01, 20), maximum=TRUE, tol=1e-10)$maximum
+  fitted <- suppressMessages(fit(Weibull(1, fixed(3)), Mle(), x))
+  testthat::expect_equal(fitted@shape@value, expected, tolerance=1e-5)
+  testthat::expect_equal(fitted@scale@value, 3)
+  testthat::expect_true(fitted@scale@fixed)
+
+  # Mle with the shape fixed: closed form of the scale
+  fitted <- suppressMessages(fit(Weibull(fixed(2), 1), Mle(), x))
+  testthat::expect_equal(fitted@scale@value, mean(x^2)^(1/2), tolerance=1e-5)
+})
+
+testthat::test_that("start values do not overwrite fixed parameters", {
+  x <- withr::with_seed(1, stats::rweibull(200, shape=2, scale=1.5))
+  dist <- Weibull(1, fixed(3))
+
+  estimates <- suppressMessages(parameter_estimates(dist, Mle(start = list(shape = 1, scale = 99)), x))
+  expected <- stats::optimize(\(k) sum(stats::dweibull(x, k, 3, log=TRUE)), c(0.01, 20), maximum=TRUE, tol=1e-10)$maximum
+  testthat::expect_equal(estimates, list(shape = expected), tolerance=1e-5)
+
+  testthat::expect_equal(parameter_values(set_start_values(dist, list(shape = 2, scale = 99))), list(shape = 2, scale = 3))
+})
