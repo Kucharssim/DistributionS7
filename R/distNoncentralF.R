@@ -17,7 +17,7 @@ CentralF <- S7::new_class(
   constructor = function(nu1, nu2) {
     S7::new_object(
       S7::S7_object(),
-      name = "Noncentral F",
+      name = "Central F",
       support = Real(min=0),
       nu1 = Parameter("nu1", "degrees of freedom", "\\nu_1", nu1, Real(min=0)),
       nu2 = Parameter("nu2", "degrees of freedom", "\\nu_2", nu2, Real(min=0))

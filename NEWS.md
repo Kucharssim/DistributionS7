@@ -21,6 +21,7 @@
 * Wald `qf()` solves for the quantile to high precision (previously ~1e-4 relative error) and on the requested tail and scale.
 * `fit()` and `parameter_inference()` of the skew t and skew Cauchy distributions no longer fail with "object 'skew_normal' not found". The start values come from the method of moments estimates of the skew normal, and keep the fixed parameters (previously, a fixed `nu` of the skew t would have become free).
 * `parameter_inference()` with `DefaultMethod()` for the shifted exponential distribution failed with "subscript out of bounds" when both parameters were free, and gave wrong intervals when one was fixed (the shift was ignored). It now computes exact intervals for the rate/scale and the shift from pivotal quantities.
+* `Bootstrap(ci_method = "basic")` no longer fails after resampling for distributions with nested parameters (e.g., shifted distributions).
 * Start values of numerical optimization (from the `start` estimator, a start list, or `parameter_start()`) are only applied to free parameters, so they can no longer overwrite fixed parameters.
 
 ## Changed

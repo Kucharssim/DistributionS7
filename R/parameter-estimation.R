@@ -310,7 +310,7 @@ S7::method(parameter_inference, list(Distribution, Bootstrap)) <- function(distr
       limits <- stats::quantile(valid_draws[, key], probs, names=FALSE)
     } else {
       # basic intervals are computed on the unconstrained space and transformed back
-      par <- S7::prop(fitted, key)
+      par <- parameters(fitted)[[key]]
       uestimate <- unconstrain(par, estimates[[key]])
       udraws <- unconstrain(par, valid_draws[, key])
       ulimits <- 2 * uestimate - stats::quantile(udraws, rev(probs), names=FALSE)
