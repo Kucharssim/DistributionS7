@@ -198,7 +198,13 @@ testthat::test_that("`StretchedBeta` distribution functions work", {
   dist <- StretchedBeta(alpha=2, beta=3, min=fixed(1), max=fixed(5))
   x <- rng(dist, 10)
 
+  testthat::expect_equal(pdf(dist, x), stats::dbeta((x-1)/4, 2, 3) / 4)
+  testthat::expect_equal(pdf(dist, x, log=TRUE), stats::dbeta((x-1)/4, 2, 3, log=TRUE) - log(4))
+  testthat::expect_equal(cdf(dist, x), stats::pbeta((x-1)/4, 2, 3))
   testthat::expect_equal(qf(dist, cdf(dist, x)), x)
+
+  # the density integrates to one
+  testthat::expect_equal(stats::integrate(\(x) pdf(dist, x), 1, 5)$value, 1, tolerance=1e-6)
 })
 
 testthat::test_that("`SymmetricGeneralizedNormal` distribution functions work", {

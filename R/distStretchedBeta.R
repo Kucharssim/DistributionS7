@@ -36,8 +36,9 @@ StretchedBeta <- S7::new_class(
 )
 
 S7::method(pdf_fn, StretchedBeta) <- function(distribution) function(x, alpha, beta, min, max, log=FALSE) {
-  x <- (x-min)/(max-min)
-  stats::dbeta(x, alpha, beta, log=log)
+  range <- max-min
+  out <- stats::dbeta((x-min)/range, alpha, beta, log=log)
+  if (log) out - log(range) else out / range
 }
 
 S7::method(cdf_fn, StretchedBeta) <- function(distribution) function(q, alpha, beta, min, max, lower.tail=TRUE, log.p=FALSE) {
