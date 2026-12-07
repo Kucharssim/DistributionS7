@@ -77,34 +77,47 @@ S7::method(pdf_fn, WaldClass) <- function(distribution) function(x, mu, lambda, 
 }
 
 S7::method(cdf_fn, WaldClass) <- function(distribution) function(q, mu, lambda, lower.tail = TRUE, log.p = FALSE) {
-  lx <- sqrt(lambda / q)
-  xmu <- q / mu
-  elmu <- exp(2*lambda / mu)
+  r <- sqrt(lambda / q)
+  a <- r * (q/mu - 1)
+  b <- -r * (q/mu + 1)
+  log_second <- 2*lambda/mu + stats::pnorm(b, log.p = TRUE)
 
-  out <- ifelse(q < 0, 0,
-                pnorm(lx*(xmu - 1)) + elmu * pnorm(-lx * (xmu + 1)))
+  if (lower.tail) {
+    log_first <- stats::pnorm(a, log.p = TRUE)
+    # log(exp(log_first) + exp(log_second)), safe when both are -Inf (q = 0)
+    mx <- pmax(log_first, log_second)
+    out <- mx + log1p(exp(pmin(log_first, log_second) - mx))
+    out[mx == -Inf] <- -Inf
+  } else {
+    log_first <- stats::pnorm(a, lower.tail = FALSE, log.p = TRUE)
+    # log(exp(log_first) - exp(log_second)), where log_second < log_first
+    out <- log_first + log1p(-exp(log_second - log_first))
+    out[log_first == -Inf] <- -Inf
+  }
+  out[q == Inf] <- if (lower.tail) 0 else -Inf
 
-  if(!lower.tail) out <- 1-out
-  if(log.p) out <- log(p)
-
-  return(out)
+  if (log.p) out else exp(out)
 }
 
 S7::method(qf_fn, WaldClass) <- function(distribution) function(p, mu, lambda, lower.tail = TRUE, log.p = FALSE) {
-  if(log.p) p <- exp(p)
-  if(!lower.tail) p <- 1-p
-  zero <- p <= 0
-  one <- p >= 1
-  q <- numeric(length(p))
+  # probability of the lower tail, only to detect the boundaries of the support
+  prob <- if (log.p) exp(p) else p
+  if (!lower.tail) prob <- 1 - prob
+  zero <- !is.na(prob) & prob <= 0
+  one  <- !is.na(prob) & prob >= 1
+  inner <- !is.na(prob) & !zero & !one
+
+  q <- rep(NA_real_, length(p))
   q[zero] <- 0
   q[one] <- Inf
 
-
-  q[!zero & !one] <- vapply(p[!zero & !one], function(pi) {
-    fn <- function(log_q) cdf(distribution, exp(log_q)) - pi
-    q <- try(uniroot(fn, lower = -100, upper = 100, extendInt = "yes"))
-    if (inherits(q, "try-error")) return(NA)
-    return(exp(q[["root"]]))
+  # root finding on log(q), with the cdf evaluated on the requested tail and scale, so that extreme probabilities keep
+  # their precision
+  q[inner] <- vapply(p[inner], function(target) {
+    fn <- function(log_q) cdf_fn(distribution)(exp(log_q), mu, lambda, lower.tail = lower.tail, log.p = log.p) - target
+    result <- try(stats::uniroot(fn, lower = log(mu) - 1, upper = log(mu) + 1, extendInt = "yes", tol = 1e-12), silent = TRUE)
+    if (inherits(result, "try-error")) return(NA_real_)
+    exp(result[["root"]])
   }, FUN.VALUE = numeric(1))
 
   return(q)

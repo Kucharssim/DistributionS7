@@ -17,6 +17,8 @@
 * Amoroso `cdf()` and `qf()` were reversed when `theta` and `beta` have opposite signs (previously, only the sign of `theta` was taken into account). The tails are now computed directly instead of as complements.
 * Gamma and inverse gamma `Mle()` respect a fixed scale, rate or mean. Previously, the shape was estimated as if the second parameter was free. In that case, the estimates are now found by numerical optimization of the likelihood; when both parameters are free, or the shape is fixed, the analytic solution is still used (the shape is now found by root finding instead of `optim()`).
 * Weibull `Mme()` returned a scale estimate when the scale was fixed (and none when the shape was fixed). As a consequence, `Mle()` with a fixed scale overwrote it with the moment estimate during the start, and estimated the shape for the wrong scale.
+* Wald `cdf()` no longer returns `NaN` for large `lambda / mu` (above ~355), where `exp(2 * lambda / mu)` overflowed; the cdf is computed on the log scale, and the upper tail directly instead of as `1 - cdf`. `cdf(..., log.p = TRUE)` no longer errors. As a consequence, `qf()` and plots work for such distributions.
+* Wald `qf()` solves for the quantile to high precision (previously ~1e-4 relative error) and on the requested tail and scale.
 * Start values of numerical optimization (from the `start` estimator, a start list, or `parameter_start()`) are only applied to free parameters, so they can no longer overwrite fixed parameters.
 
 ## Changed

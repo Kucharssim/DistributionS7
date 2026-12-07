@@ -290,14 +290,31 @@ testthat::test_that("`Wald` distribution (mean parametrization) functions work",
   dist <- Wald(mu=2, lambda=3)
   x <- rng(dist, 10)
 
-  testthat::expect_equal(qf(dist, cdf(dist, x)), x, tolerance=1e-3)
+  testthat::expect_equal(qf(dist, cdf(dist, x)), x)
+  testthat::expect_equal(cdf(dist, x, lower.tail=FALSE), 1 - cdf(dist, x))
+  testthat::expect_equal(cdf(dist, x, log.p=TRUE), log(cdf(dist, x)))
+  testthat::expect_equal(qf(dist, cdf(dist, x, lower.tail=FALSE, log.p=TRUE), lower.tail=FALSE, log.p=TRUE), x)
+  testthat::expect_equal(cdf(dist, c(0, Inf)), c(0, 1))
+  testthat::expect_equal(qf(dist, c(0, 1)), c(0, Inf))
+
+  # cdf agrees with the integrated density, also for large lambda/mu where exp(2 lambda/mu) overflows
+  for (lambda in c(3, 400, 1e5)) {
+    dist <- Wald(mu=1, lambda=lambda)
+    q <- qf(dist, c(1e-6, 0.3, 0.7, 1 - 1e-6))
+    testthat::expect_false(anyNA(q))
+    testthat::expect_equal(cdf(dist, q), c(1e-6, 0.3, 0.7, 1 - 1e-6))
+    lower <- vapply(q, \(x) stats::integrate(\(t) pdf(dist, t), 0, x, rel.tol=1e-10)$value, numeric(1))
+    upper <- vapply(q, \(x) stats::integrate(\(t) pdf(dist, t), x, Inf, rel.tol=1e-10)$value, numeric(1))
+    testthat::expect_equal(cdf(dist, q), lower, tolerance=1e-8)
+    testthat::expect_equal(cdf(dist, q, lower.tail=FALSE), upper, tolerance=1e-8)
+  }
 })
 
 testthat::test_that("`Wald` distribution (drift parametrization) functions work", {
   dist <- Wald(nu=2, alpha=3, sigma=fixed(1))
   x <- rng(dist, 10)
 
-  testthat::expect_equal(qf(dist, cdf(dist, x)), x, tolerance=1e-3)
+  testthat::expect_equal(qf(dist, cdf(dist, x)), x)
 })
 
 testthat::test_that("`CentralF` distribution functions work", {
