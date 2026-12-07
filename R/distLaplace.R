@@ -67,7 +67,7 @@ S7::method(parameter_estimates, list(Laplace, Mme)) <- function(distribution, es
     estimates[["mu"]] <- m
   } else {
     m <- distribution@mu@value
-    v <- mean((data-mu)^2)
+    v <- mean((data-m)^2)
     s <- sqrt(v)
   }
 
