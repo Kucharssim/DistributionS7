@@ -164,81 +164,57 @@ S7::method(parameter_estimates, list(GammaMean, Mme)) <- function(distribution, 
 }
 
 
+# Maximum likelihood ----
+# Analytic solutions exist if the shape is fixed (closed form of the second parameter), or if both parameters are free
+# (the shape solves the profile score equation log(alpha) - digamma(alpha) = log(mean(x)) - mean(log(x)), and the
+# second parameter follows from the shape in closed form). If the shape is free and the second parameter is fixed, the
+# profile equation does not apply, and the estimates are found by numerical optimization of the likelihood.
+
+# MLE of the shape when the second parameter is estimated as well
+gamma_shape_mle <- function(data) {
+  target <- log(mean(data)) - mean(log(data))
+  if (!is.finite(target) || target <= 0)
+    rlang::abort("The shape parameter cannot be estimated from these data.")
+
+  # log(alpha) - digamma(alpha) decreases monotonically from Inf to 0, so the root is unique
+  result <- stats::uniroot(
+    \(lalpha) lalpha - digamma(exp(lalpha)) - target,
+    interval = c(-1, 1), extendInt = "downX", tol = 1e-12
+  )
+  exp(result[["root"]])
+}
+
+gamma_mle_optim <- function(distribution, estimator, data) {
+  if (!estimator@silent)
+    rlang::inform(message = "Using numerical optimization to find parameter estimates...")
+  optimize_parameters(distribution, estimator, data, mle_objective)
+}
+
 S7::method(parameter_estimates, list(GammaScale, Mle)) <- function(distribution, estimator, data) {
-  distribution <- parameter_start(distribution, data)
-  estimates <- list()
-  if (!distribution@alpha@fixed) {
-    rhs <- log(mean(data)) - mean(log(data))
-    fn <- function(par, d, rhs) {
-      d@alpha@uvalue <- par[["ualpha"]]
-      lhs <- log(d@alpha@value) - digamma(d@alpha@value)
-      abs(lhs-rhs)
-    }
-    par <- c(ualpha = distribution@alpha@uvalue)
-    par <- stats::optim(par, fn, d=distribution, rhs=rhs, method="BFGS")
-    distribution@alpha@uvalue <- par[["par"]][["ualpha"]]
-    alpha <- distribution@alpha@value
-    estimates[["alpha"]] <- alpha
-  } else {
-    alpha <- distribution@alpha@value
-  }
+  if (distribution@alpha@fixed)
+    return(list(theta = mean(data) / distribution@alpha@value))
+  if (distribution@theta@fixed)
+    return(gamma_mle_optim(distribution, estimator, data))
 
-  if (!distribution@theta@fixed) {
-    estimates[["theta"]] <- mean(data)/alpha
-  }
-
-  return(estimates)
+  alpha <- gamma_shape_mle(data)
+  list(alpha = alpha, theta = mean(data) / alpha)
 }
 
 S7::method(parameter_estimates, list(GammaRate, Mle)) <- function(distribution, estimator, data) {
-  distribution <- parameter_start(distribution, data)
-  estimates <- list()
-  if (!distribution@alpha@fixed) {
-    rhs <- log(mean(data)) - mean(log(data))
-    fn <- function(par, d, rhs) {
-      d@alpha@uvalue <- par[["ualpha"]]
-      lhs <- log(d@alpha@value) - digamma(d@alpha@value)
-      abs(lhs-rhs)
-    }
-    par <- c(ualpha = distribution@alpha@uvalue)
-    par <- stats::optim(par, fn, d=distribution, rhs=rhs, method="BFGS")
-    distribution@alpha@uvalue <- par[["par"]][["ualpha"]]
-    alpha <- distribution@alpha@value
-    estimates[["alpha"]] <- alpha
-  } else {
-    alpha <- distribution@alpha@value
-  }
+  if (distribution@alpha@fixed)
+    return(list(lambda = distribution@alpha@value / mean(data)))
+  if (distribution@lambda@fixed)
+    return(gamma_mle_optim(distribution, estimator, data))
 
-  if (!distribution@lambda@fixed) {
-    estimates[["lambda"]] <- alpha/mean(data)
-  }
-
-  return(estimates)
+  alpha <- gamma_shape_mle(data)
+  list(alpha = alpha, lambda = alpha / mean(data))
 }
 
-
 S7::method(parameter_estimates, list(GammaMean, Mle)) <- function(distribution, estimator, data) {
-  distribution <- parameter_start(distribution, data)
-  estimates <- list()
-  if (!distribution@alpha@fixed) {
-    rhs <- log(mean(data)) - mean(log(data))
-    fn <- function(par, d, rhs) {
-      d@alpha@uvalue <- par[["ualpha"]]
-      lhs <- log(d@alpha@value) - digamma(d@alpha@value)
-      abs(lhs-rhs)
-    }
-    par <- c(ualpha = distribution@alpha@uvalue)
-    par <- stats::optim(par, fn, d=distribution, rhs=rhs, method="BFGS")
-    distribution@alpha@uvalue <- par[["par"]][["ualpha"]]
-    alpha <- distribution@alpha@value
-    estimates[["alpha"]] <- alpha
-  } else {
-    alpha <- distribution@alpha@value
-  }
+  if (distribution@alpha@fixed)
+    return(list(mu = mean(data)))
+  if (distribution@mu@fixed)
+    return(gamma_mle_optim(distribution, estimator, data))
 
-  if (!distribution@mu@fixed) {
-    estimates[["mu"]] <- mean(data)
-  }
-
-  return(estimates)
+  list(alpha = gamma_shape_mle(data), mu = mean(data))
 }

@@ -203,3 +203,45 @@ testthat::test_that("log-logistic fails clearly for unsupported estimators", {
 testthat::test_that("normal precision parametrization evaluates", {
   testthat::expect_equal(pdf(Normal(mu=0, tau=2), 0.3), stats::dnorm(0.3, 0, 1/sqrt(2)))
 })
+
+testthat::test_that("Gamma MLE respects a fixed second parameter", {
+  x <- withr::with_seed(1, stats::rgamma(200, shape=5, scale=1))
+  estimate <- function(dist) suppressMessages(parameter_estimates(dist, Mle(), x))
+
+  # conditional MLE of the shape by direct numerical maximization of the likelihood
+  shape_mle <- function(loglik) stats::optimize(loglik, c(0.01, 100), maximum=TRUE, tol=1e-10)$maximum
+
+  # second parameter fixed: falls back to numerical optimization
+  testthat::expect_message(parameter_estimates(Gamma(alpha=1, theta=fixed(1)), Mle(), x), "numerical optimization")
+
+  expected <- shape_mle(\(a) sum(stats::dgamma(x, shape=a, scale=1, log=TRUE)))
+  testthat::expect_equal(estimate(Gamma(alpha=1, theta=fixed(1))), list(alpha=expected), tolerance=1e-5)
+
+  expected <- shape_mle(\(a) sum(stats::dgamma(x, shape=a, rate=2, log=TRUE)))
+  testthat::expect_equal(estimate(Gamma(alpha=1, lambda=fixed(2))), list(alpha=expected), tolerance=1e-5)
+
+  expected <- shape_mle(\(a) sum(stats::dgamma(x, shape=a, scale=4/a, log=TRUE)))
+  testthat::expect_equal(estimate(Gamma(alpha=1, mu=fixed(4))), list(alpha=expected), tolerance=1e-5)
+
+  # both free: analytic, the shape solves log(alpha) - digamma(alpha) = log(mean(x)) - mean(log(x))
+  alpha <- stats::uniroot(\(a) log(a) - digamma(a) - (log(mean(x)) - mean(log(x))), c(0.1, 100), tol=1e-12)$root
+  testthat::expect_silent(parameter_estimates(Gamma(alpha=1, theta=1), Mle(), x))
+  testthat::expect_equal(estimate(Gamma(alpha=1, theta=1)),  list(alpha=alpha, theta=mean(x)/alpha))
+  testthat::expect_equal(estimate(Gamma(alpha=1, lambda=1)), list(alpha=alpha, lambda=alpha/mean(x)))
+  testthat::expect_equal(estimate(Gamma(alpha=1, mu=1)),     list(alpha=alpha, mu=mean(x)))
+
+  # shape fixed: closed form
+  testthat::expect_equal(estimate(Gamma(alpha=fixed(5), theta=1)),  list(theta=mean(x)/5))
+  testthat::expect_equal(estimate(Gamma(alpha=fixed(5), lambda=1)), list(lambda=5/mean(x)))
+  testthat::expect_equal(estimate(Gamma(alpha=fixed(5), mu=1)),     list(mu=mean(x)))
+})
+
+testthat::test_that("InverseGamma MLE respects a fixed second parameter", {
+  x <- withr::with_seed(1, 1/stats::rgamma(200, shape=5, scale=1))
+
+  expected <- stats::optimize(
+    \(a) sum(stats::dgamma(1/x, shape=a, scale=1, log=TRUE)), c(0.01, 100), maximum=TRUE, tol=1e-10
+  )$maximum
+  estimates <- suppressMessages(parameter_estimates(InverseGamma(alpha=1, theta=fixed(1)), Mle(), x))
+  testthat::expect_equal(estimates, list(alpha=expected), tolerance=1e-5)
+})

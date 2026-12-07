@@ -15,6 +15,7 @@
 * Fixed stretched Beta pdf() (adjustment for jacobian term)
 * Triangular `cdf()` respects `lower.tail = FALSE` (previously, the lower tail was returned), computes the upper tail without cancellation, and no longer returns `NaN` at the lower bound when the mode is at the lower bound.
 * Amoroso `cdf()` and `qf()` were reversed when `theta` and `beta` have opposite signs (previously, only the sign of `theta` was taken into account). The tails are now computed directly instead of as complements.
+* Gamma and inverse gamma `Mle()` respect a fixed scale, rate or mean. Previously, the shape was estimated as if the second parameter was free. In that case, the estimates are now found by numerical optimization of the likelihood; when both parameters are free, or the shape is fixed, the analytic solution is still used (the shape is now found by root finding instead of `optim()`).
 
 ## Changed
 * `nfree()` and `nfixed()` count the dimensions of the unconstrained parameter space, i.e., vector-valued parameters count with their degrees of freedom (e.g., K-1 for the weights of a mixture of K components). This affects the degrees of freedom of information criteria for such distributions.
