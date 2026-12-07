@@ -143,3 +143,30 @@ testthat::test_that("P-P plot shows the empirical probabilities on x and the hyp
   testthat::expect_equal(band$x, stats::ppoints(30))
   testthat::expect_equal(band$ymin, stats::qbeta(0.025, 1:30, 30:1))
 })
+
+testthat::test_that("plot layers can be converted to interactive plots", {
+  d <- Normal(mu = 0, sigma = 1)
+  probability <- data.frame(xmin = -1, xmax = 1)
+
+  # label layers have a data frame (not a function) as data
+  for (plot_fn in list(plot_pdf, plot_cdf, plot_qf)) {
+    p <- plot_fn(d, probability = probability)
+    labels <- Filter(\(l) inherits(l$geom, "GeomLabel"), p@layers)
+    testthat::expect_gt(length(labels), 0)
+    for (l in labels) testthat::expect_s3_class(l$data, "data.frame")
+  }
+
+  # the segment from the density point down to zero has an explicit xend
+  p <- plot_pdf(d, density = c(-1, 0))
+  segments <- Filter(\(l) inherits(l$geom, "GeomSegment"), p@layers)
+  testthat::expect_true(all(vapply(segments, \(l) "xend" %in% names(l$mapping), logical(1))))
+
+  # tangents of the cdf carry slope and intercept, but not the point of tangency
+  p <- plot_cdf(d, density = c(-1, 0))
+  built <- ggplot2::ggplot_build(p)
+  i <- which(vapply(p@layers, \(l) inherits(l$geom, "GeomAbline"), logical(1)))
+  tangents <- built$data[[i]]
+  testthat::expect_false("x" %in% names(tangents))
+  testthat::expect_equal(sort(tangents$slope), sort(pdf(d, c(-1, 0))))
+  testthat::expect_equal(sort(tangents$intercept), sort(cdf(d, c(-1, 0)) - pdf(d, c(-1, 0)) * c(-1, 0)))
+})

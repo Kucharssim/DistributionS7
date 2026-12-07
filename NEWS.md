@@ -26,6 +26,7 @@
 * `Uniform()` validates that `min < max`, and `Triangular()` that `a < b` and `a <= c <= b`, with clear error messages. Previously, invalid parameters were accepted (and Uniform failed later with an error about its support).
 * `parameter_values<-` and `parameter_uvalues<-` set all parameters at once, so that the distribution is validated only after all parameters are updated. Previously, validators constraining several parameters jointly could fail on intermediate states (e.g., setting `min` above the old `max` before updating `max`).
 * P-P plot (`plot_pp()`) axis labels were swapped: the x-axis shows the empirical probabilities of the ordered data ("Sample") and the y-axis the hypothesized cdf at the ordered data ("Theoretical"). The plotted points and the confidence band are unchanged.
+* Plots of the pdf, cdf and quantile function with `density` or `probability` can be converted to interactive (plotly) plots, e.g., in JASP: the probability labels use a data frame as their data, the segment from a density point to zero has an explicit `xend`, and the tangent lines of the cdf no longer carry the point of tangency as `x`. The shaded probability areas of the cdf and quantile function plots still cannot be converted (plotly does not support ribbons in the y orientation).
 * Start values of numerical optimization (from the `start` estimator, a start list, or `parameter_start()`) are only applied to free parameters, so they can no longer overwrite fixed parameters.
 
 ## Changed

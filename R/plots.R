@@ -110,7 +110,7 @@ S7::method(plot_pdf, DistributionContinuous) <- function(distribution, ..., xlim
 
     plot <- plot +
       stat_pdf(distribution, data=density,
-               mapping = ggplot2::aes(x=x, y=0, yend=ggplot2::after_stat(density), group=.group, colour=.color),
+               mapping = ggplot2::aes(x=x, xend=x, y=0, yend=ggplot2::after_stat(density), group=.group, colour=.color),
                geom = "segment", linetype=2) +
       stat_pdf(distribution, data=density,
                mapping = ggplot2::aes(x=x, group=.group, fill=.color),
@@ -123,7 +123,7 @@ S7::method(plot_pdf, DistributionContinuous) <- function(distribution, ..., xlim
   for (i in seq_len(NROW(probability))) {
     interval <- c(probability[["xmin"]][i], probability[["xmax"]][i])
     plot <- plot +
-      stat_cdf_interval(distribution, xlim=interval, fill=probability[[".color"]][i], size=label_size,
+      stat_cdf_interval(distribution, data=single_row_data(), xlim=interval, fill=probability[[".color"]][i], size=label_size,
                         mapping=ggplot2::aes(label=ggplot2::after_stat(sprintf("%.3f", probability))))
   }
 
@@ -160,13 +160,13 @@ S7::method(plot_cdf, DistributionContinuous) <- function(distribution, ..., xlim
       stat_cdf(distribution, xlim=interval, fill=color, alpha=0.4, geom="ribbon", orientation="y",
                mapping = ggplot2::aes(y=ggplot2::after_stat(probability),
                                       xmin=ggplot2::after_stat(xleft), xmax=ggplot2::after_stat(x))) +
-      stat_cdf_interval(distribution, xlim=interval, colour=color, geom="segment", linetype=2, na.rm=TRUE,
+      stat_cdf_interval(distribution, data=single_row_data(), xlim=interval, colour=color, geom="segment", linetype=2, na.rm=TRUE,
                         mapping = ggplot2::aes(x=ggplot2::after_stat(xleft), xend=ggplot2::after_stat(xminplot),
                                                y=ggplot2::after_stat(pmin_visible), yend=ggplot2::after_stat(pmin_visible))) +
-      stat_cdf_interval(distribution, xlim=interval, colour=color, geom="segment", linetype=2, na.rm=TRUE,
+      stat_cdf_interval(distribution, data=single_row_data(), xlim=interval, colour=color, geom="segment", linetype=2, na.rm=TRUE,
                         mapping = ggplot2::aes(x=ggplot2::after_stat(xleft), xend=ggplot2::after_stat(xmaxplot),
                                                y=ggplot2::after_stat(pmax_visible), yend=ggplot2::after_stat(pmax_visible))) +
-      stat_cdf_interval(distribution, xlim=interval, colour=color, geom="segment", linewidth=2,
+      stat_cdf_interval(distribution, data=single_row_data(), xlim=interval, colour=color, geom="segment", linewidth=2,
                         mapping = ggplot2::aes(x=ggplot2::after_stat(xleft), xend=ggplot2::after_stat(xleft),
                                                y=ggplot2::after_stat(pmin), yend=ggplot2::after_stat(pmax)))
   }
@@ -177,8 +177,8 @@ S7::method(plot_cdf, DistributionContinuous) <- function(distribution, ..., xlim
   if (!is.null(density)) {
     # tangents are drawn after the curve, so that the curve does not cover them
     plot <- plot +
-      stat_pdf(distribution, data = density,
-               mapping = ggplot2::aes(x=x, group=.group, colour=.color), geom="abline", show.legend = TRUE) +
+      stat_pdf_tangent(distribution, data = density,
+                       mapping = ggplot2::aes(x=x, group=.group, colour=.color), show.legend = TRUE) +
       stat_cdf(distribution, data=density,
                mapping = ggplot2::aes(x=x, group=.group, fill=.color),
                size = 3, shape = 21, colour = "black", alpha = NA, stroke = 0.5)
@@ -188,7 +188,7 @@ S7::method(plot_cdf, DistributionContinuous) <- function(distribution, ..., xlim
   for (i in seq_len(NROW(probability))) {
     interval <- c(probability[["xmin"]][i], probability[["xmax"]][i])
     plot <- plot +
-      stat_cdf_interval(distribution, xlim=interval, fill=probability[[".color"]][i], size=label_size,
+      stat_cdf_interval(distribution, data=single_row_data(), xlim=interval, fill=probability[[".color"]][i], size=label_size,
                         mapping = ggplot2::aes(x=ggplot2::after_stat(x_center_cdf), y=ggplot2::after_stat(y_center_cdf),
                                                label=ggplot2::after_stat(sprintf("%.3f", probability))))
   }

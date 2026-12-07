@@ -83,6 +83,31 @@ stat_pdf <- function(dist, mapping = NULL, data = NULL, geom = "point",
   )
 }
 
+# tangents of the cdf (slope and intercept) at the supplied `x`, for geom_abline. The point of tangency `x` is dropped
+# from the output: lines do not need it, and plotly's conversion of ablines fails when the data contain `x`.
+StatPdfTangent <- ggplot2::ggproto(
+  "StatPdfTangent", StatPdf,
+  # dropped per panel, as ggplot2 carries columns of the input data that are constant within groups (such as `x`)
+  # over to the output of compute_group
+  compute_panel = function(self, data, scales, ...) {
+    out <- ggplot2::ggproto_parent(StatPdf, self)$compute_panel(data, scales, ...)
+    out[["x"]] <- NULL
+    out
+  }
+)
+
+stat_pdf_tangent <- function(dist, mapping = NULL, data = NULL, ..., show.legend = NA, inherit.aes = TRUE) {
+  ggplot2::layer(
+    stat = StatPdfTangent, data = data, mapping = mapping, geom = "abline",
+    position = "identity", inherit.aes = inherit.aes, show.legend = show.legend,
+    params = list(dist = dist, ...)
+  )
+}
+
+# one-row data for layers that compute everything in their stat. ggplot2's default (`ensure_nonempty_data`) is a
+# function, which JASP's conversion to interactive plots cannot handle for label layers.
+single_row_data <- function() data.frame(group = 1L)
+
 
 #' @rdname distribution-stats
 #' @format NULL
