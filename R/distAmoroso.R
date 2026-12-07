@@ -1,5 +1,5 @@
 #' @title Amoroso distribution
-#' @description Create a normal distribution object.
+#' @description Create an Amoroso distribution object.
 #'
 #' @param a location parameter.
 #' @param theta scale parameter.
@@ -54,29 +54,18 @@ S7::method(pdf_fn, Amoroso) <- function(distribution) function(x, a, theta, alph
   return(out)
 }
 
+# X = a + theta * G^(1/beta) with G ~ Gamma(alpha, 1): X increases with G if theta*beta > 0 and decreases otherwise,
+# in which case the lower tail of X corresponds to the upper tail of G
 S7::method(cdf_fn, Amoroso) <- function(distribution) function(q, a, theta, alpha, beta, lower.tail = TRUE, log.p = FALSE) {
   xi <- (q-a)/theta
-  arg1 <- alpha
-  arg2 <- xi^beta
-  out <- stats::pgamma(q=arg2, scale = 1, shape = arg1, lower.tail = lower.tail, log.p = FALSE)
-
-  if(theta > 0) {
-    out[q<a] <- if(lower.tail) 0 else 1
-  } else {
-    out <- 1 - out
-    out[q>a] <- if(lower.tail) 1 else 0
-  }
-  if(log.p) out <- log(out)
-
-  return(out)
+  increasing <- theta*beta > 0
+  stats::pgamma(q = xi^beta, shape = alpha, scale = 1, lower.tail = lower.tail == increasing, log.p = log.p)
 }
 
 S7::method(qf_fn, Amoroso) <- function(distribution) function(p, a, theta, alpha, beta, lower.tail = TRUE, log.p = FALSE) {
-  if(theta < 0) p <- 1-p
-  gamma <- stats::qgamma(p = p, scale = 1, shape = alpha, lower.tail = lower.tail, log.p = log.p)
-  q <- a + theta*gamma^(1/beta)
-
-  return(q)
+  increasing <- theta*beta > 0
+  gamma <- stats::qgamma(p = p, shape = alpha, scale = 1, lower.tail = lower.tail == increasing, log.p = log.p)
+  a + theta*gamma^(1/beta)
 }
 
 S7::method(rng_fn, Amoroso) <- function(distribution) function(n, a, theta, alpha, beta) {

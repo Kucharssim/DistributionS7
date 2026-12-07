@@ -209,6 +209,27 @@ testthat::test_that("`Amoroso` distribution functions work", {
   x <- rng(dist, 10)
 
   testthat::expect_equal(qf(dist, cdf(dist, x)), x)
+
+  # all sign combinations of theta and beta: X = a + theta * G^(1/beta), G ~ Gamma(alpha)
+  for (theta in c(2, -2)) for (beta in c(-1, 1.5)) {
+    dist <- Amoroso(a=fixed(1), theta=theta, alpha=3, beta=beta)
+    q <- 1 + theta * stats::qgamma(c(0.1, 0.5, 0.8), shape=3)^(1/beta)
+    G <- stats::pgamma(((q-1)/theta)^beta, shape=3)
+    prob <- if (theta*beta > 0) G else 1-G
+
+    testthat::expect_equal(cdf(dist, q), prob)
+    testthat::expect_equal(cdf(dist, q, lower.tail=FALSE), 1-prob)
+    testthat::expect_equal(cdf(dist, q, log.p=TRUE), log(prob))
+    testthat::expect_equal(qf(dist, prob), q)
+    testthat::expect_equal(qf(dist, 1-prob, lower.tail=FALSE), q)
+    testthat::expect_equal(qf(dist, log(prob), log.p=TRUE), q)
+
+    # cdf agrees with the simulated distribution and with the integrated density
+    x <- withr::with_seed(1, rng(dist, 1e4))
+    testthat::expect_equal(cdf(dist, q), ecdf(x)(q), tolerance=0.03)
+    lower <- if (theta > 0) 1 else -Inf
+    testthat::expect_equal(stats::integrate(\(x) pdf(dist, x), lower, q[2])$value, cdf(dist, q[2]), tolerance=1e-5)
+  }
 })
 
 testthat::test_that("`StretchedBeta` distribution functions work", {

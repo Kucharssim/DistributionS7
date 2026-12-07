@@ -16,7 +16,7 @@ Amoroso(a, theta, alpha, beta)
 \item{beta}{shape parameter.}
 }
 \description{
-Create a normal distribution object.
+Create an Amoroso distribution object.
 }
 \seealso{
 Other distributions:
