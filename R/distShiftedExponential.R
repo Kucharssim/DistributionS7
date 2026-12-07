@@ -105,3 +105,60 @@ S7::method(parameter_estimates, list(ShiftedExponentialScale, Mle)) <- function(
   }
   return(estimates)
 }
+
+# Exact intervals based on pivots. With m = min(data), and S = sum(data - shift) (with shift = m if the shift is free):
+#  - rate: 2 * rate * S ~ chi-squared(2k), with k = n if the shift is fixed and k = n - 1 if it is estimated
+#  - shift, rate fixed: n * rate * (m - shift) ~ Exp(1)
+#  - shift, rate free: n * (m - shift) / (S / (n-1)) ~ F(2, 2n - 2)
+S7::method(parameter_inference, list(ShiftedExponentialClass, DefaultMethod)) <- function(distribution, inference_method, data) {
+  estimates <- parameter_estimates(distribution, inference_method@estimator, data)
+  if (length(estimates) == 0) {
+    distribution <- S7::super(distribution, Distribution)
+    return(parameter_inference(distribution, inference_method, data))
+  }
+
+  n <- length(data)
+  probs <- c(inference_method@lower, inference_method@upper)
+  rate_key <- if (S7::prop_exists(distribution, "lambda")) "lambda" else "beta"
+  rate_free <- S7::prop(distribution, rate_key)@free
+  shift_free <- distribution@shift@free
+
+  if (shift_free && rate_free && n < 2)
+    rlang::abort("Sample size must be greater than 1 to compute intervals for both the rate and the shift.")
+
+  shift <- if (shift_free) estimates[["shift"]] else distribution@shift@value
+  total <- sum(data - shift)
+  k <- if (shift_free) n - 1 else n
+
+  se <- lower <- upper <- list()
+
+  if (rate_free) {
+    q <- stats::qchisq(probs, df = 2*k)
+    if (rate_key == "lambda") {
+      limits <- q / (2*total)
+    } else {
+      limits <- 2*total / rev(q)
+    }
+    se[[rate_key]] <- estimates[[rate_key]] / sqrt(k)
+    lower[[rate_key]] <- limits[1]
+    upper[[rate_key]] <- limits[2]
+  }
+
+  if (shift_free) {
+    m <- min(data)
+    if (rate_free) {
+      scale <- total / (n - 1)
+      q <- stats::qf(probs, df1 = 2, df2 = 2*n - 2)
+    } else {
+      scale <- 1 / rargs(distribution)[["rate"]]
+      q <- stats::qexp(probs)
+    }
+    se[["shift"]] <- scale / n
+    lower[["shift"]] <- m - q[2] * scale / n
+    upper[["shift"]] <- m - q[1] * scale / n
+  }
+
+  # estimates_table() takes the keys in the order of the parameters of the distribution
+  keys <- names(parameters(distribution, which = "free"))
+  estimates_table(distribution, estimates = estimates[keys], se = se[keys], lower = lower[keys], upper = upper[keys])
+}

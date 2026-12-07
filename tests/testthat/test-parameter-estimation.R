@@ -303,3 +303,44 @@ testthat::test_that("SkewT and SkewCauchy can be fitted", {
   result <- suppressMessages(parameter_inference(SkewCauchy(xi=0, omega=1, alpha=0), DefaultMethod(), y))
   testthat::expect_equal(result$key, c("xi", "omega", "alpha"))
 })
+
+testthat::test_that("ShiftedExponential inference gives exact intervals", {
+  x <- withr::with_seed(1, stats::rexp(100, 2) + 3)
+  n <- length(x)
+  m <- min(x)
+
+  # both free
+  result <- parameter_inference(ShiftedExponential(lambda=1, shift=0), DefaultMethod(), x)
+  testthat::expect_equal(result$key, c("lambda", "shift"))
+  S <- sum(x - m)
+  testthat::expect_equal(result["lambda", "estimate"], n / S)
+  testthat::expect_equal(c(result["lambda", "lower"], result["lambda", "upper"]), stats::qchisq(c(0.025, 0.975), 2*n - 2) / (2*S))
+  testthat::expect_equal(result["shift", "estimate"], m)
+  testthat::expect_equal(
+    c(result["shift", "lower"], result["shift", "upper"]),
+    m - rev(stats::qf(c(0.025, 0.975), 2, 2*n - 2)) * S / (n * (n - 1))
+  )
+
+  # scale parametrization: limits are the inverse of the rate limits
+  result_scale <- parameter_inference(ShiftedExponential(beta=1, shift=0), DefaultMethod(), x)
+  testthat::expect_equal(result_scale["beta", "lower"], 1 / result["lambda", "upper"])
+  testthat::expect_equal(result_scale["beta", "upper"], 1 / result["lambda", "lower"])
+  testthat::expect_equal(result_scale["shift", c("lower", "upper")], result["shift", c("lower", "upper")])
+
+  # shift fixed: exponential intervals of the shifted data
+  result <- parameter_inference(ShiftedExponential(lambda=1, shift=fixed(3)), DefaultMethod(), x)
+  S <- sum(x - 3)
+  testthat::expect_equal(c(result$lower, result$upper), stats::qchisq(c(0.025, 0.975), 2*n) / (2*S))
+
+  # rate fixed
+  result <- parameter_inference(ShiftedExponential(lambda=fixed(2), shift=0), DefaultMethod(), x)
+  testthat::expect_equal(c(result$lower, result$upper), m - rev(stats::qexp(c(0.025, 0.975))) / (2*n))
+
+  # coverage
+  covered <- withr::with_seed(2, replicate(500, {
+    y <- stats::rexp(20, 2) + 3
+    r <- parameter_inference(ShiftedExponential(lambda=1, shift=0), DefaultMethod(), y)
+    c(r["lambda", "lower"] <= 2 && 2 <= r["lambda", "upper"], r["shift", "lower"] <= 3 && 3 <= r["shift", "upper"])
+  }))
+  testthat::expect_equal(rowMeans(covered), c(0.95, 0.95), tolerance=0.04)
+})
