@@ -41,3 +41,10 @@ Methods for estimating parameters of a distribution.
 \code{\link[=fit]{fit()}} is recommended if you want to fit a distribution to the data. In addition to estimating the parameters,
 it also validates the final distribution object.
 }
+\section{Conditions}{
+
+\code{\link[=parameter_inference]{parameter_inference()}} with \code{\link[=NormalTheory]{NormalTheory()}} and an estimator other than \code{\link[=Mle]{Mle()}} signals a warning of class
+\code{DistributionS7_warning_normal_theory}, which can be caught or muffled by its class, e.g.,
+\code{withCallingHandlers(..., DistributionS7_warning_normal_theory = function(w) invokeRestart("muffleWarning"))}.
+}
+

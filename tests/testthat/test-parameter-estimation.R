@@ -90,7 +90,8 @@ testthat::test_that("NormalTheory warns for non-MLE estimators", {
 
   testthat::expect_warning(
     parameter_inference(dist, NormalTheory(estimator=Mme()), data=x),
-    "maximum likelihood"
+    "maximum likelihood",
+    class = "DistributionS7_warning_normal_theory"
   )
 })
 

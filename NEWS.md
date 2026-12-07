@@ -25,9 +25,11 @@
 * Laplace `Mme()` with a fixed `mu` no longer fails with "object 'mu' not found".
 * `Uniform()` validates that `min < max`, and `Triangular()` that `a < b` and `a <= c <= b`, with clear error messages. Previously, invalid parameters were accepted (and Uniform failed later with an error about its support).
 * `parameter_values<-` and `parameter_uvalues<-` set all parameters at once, so that the distribution is validated only after all parameters are updated. Previously, validators constraining several parameters jointly could fail on intermediate states (e.g., setting `min` above the old `max` before updating `max`).
+* P-P plot (`plot_pp()`) axis labels were swapped: the x-axis shows the empirical probabilities of the ordered data ("Sample") and the y-axis the hypothesized cdf at the ordered data ("Theoretical"). The plotted points and the confidence band are unchanged.
 * Start values of numerical optimization (from the `start` estimator, a start list, or `parameter_start()`) are only applied to free parameters, so they can no longer overwrite fixed parameters.
 
 ## Changed
+* The warning of `parameter_inference()` with `NormalTheory()` for estimators other than `Mle()` has the condition class `DistributionS7_warning_normal_theory`, so it can be caught by class instead of by its message.
 * Inverse gamma: the documentation explains that `theta`, `lambda` and `mu` are defined on 1/x (the scale, rate, and mean of 1/x), and how they relate to the usual parametrization. The parameter names are now "scale of 1/x", "rate of 1/x", and "mean of 1/x". The parametrization itself is unchanged.
 * `nfree()` and `nfixed()` count the dimensions of the unconstrained parameter space, i.e., vector-valued parameters count with their degrees of freedom (e.g., K-1 for the weights of a mixture of K components). This affects the degrees of freedom of information criteria for such distributions.
 * Upgraded to be compatible with S7 1.0.0.

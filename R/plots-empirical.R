@@ -152,22 +152,23 @@ S7::method(plot_ecdf, DistributionContinuous) <- function(distribution, data, ..
 S7::method(plot_pp, DistributionContinuous) <- function(distribution, data, ..., ci=FALSE, ci_level=0.95) {
   data <- sort(data)
   n <- length(data)
-  theoretical <- stats::ppoints(n)
-
-  sample <- cdf(distribution, data)
+  # empirical probabilities of the ordered data (plotting positions), and the hypothesized cdf at the ordered data
+  sample <- stats::ppoints(n)
+  theoretical <- cdf(distribution, data)
   df <- data.frame(sample, theoretical)
 
   if (ci) {
     # Stirling, W. D. (1982). Enhancements to aid interpretation of probability plots. Journal of the Royal Statistical Society: Series D (The Statistician), 31(3), 211-220.
     # Quesenberry, C. P., & Hales, C. (1980). Concentration bands for uniformity plots. Journal of Statistical Computation and Simulation, 11(1), 41-53.
-    i     <- seq_along(sample)
+    # Under the hypothesized distribution, the cdf at the i-th order statistic follows Beta(i, n-i+1)
+    i     <- seq_along(theoretical)
     alpha <- 1-ci_level
 
     df[["lower"]] <- qbeta(  alpha/2, i, n-i+1)
     df[["upper"]] <- qbeta(1-alpha/2, i, n-i+1)
 
     ci_layer <- ggplot2::geom_ribbon(
-      mapping = ggplot2::aes(x = theoretical, ymin = lower, ymax = upper),
+      mapping = ggplot2::aes(x = sample, ymin = lower, ymax = upper),
       fill = "steelblue", color = "black", alpha = 0.5
     )
   } else {
@@ -177,11 +178,11 @@ S7::method(plot_pp, DistributionContinuous) <- function(distribution, data, ...,
   plot <- ggplot2::ggplot(data = df) +
     ci_layer +
     ggplot2::geom_segment(
-      data = data.frame(x = 0, y = 0, xend = 1, yend = 1), 
-      mapping = ggplot2::aes(x = x, y = y, xend = xend, yend = yend), linewidth = 1) + 
-    ggplot2::geom_point(mapping = ggplot2::aes(x = theoretical, y = sample), shape=21, fill = "grey", size=3) +
+      data = data.frame(x = 0, y = 0, xend = 1, yend = 1),
+      mapping = ggplot2::aes(x = x, y = y, xend = xend, yend = yend), linewidth = 1) +
+    ggplot2::geom_point(mapping = ggplot2::aes(x = sample, y = theoretical), shape=21, fill = "grey", size=3) +
     ggplot2::expand_limits(x = c(0, 1), y = c(0, 1)) +
-    ggplot2::labs(x = gettext("Theoretical"), y = gettext("Sample"))
+    ggplot2::labs(x = gettext("Sample"), y = gettext("Theoretical"))
 
   return(plot)
 }

@@ -124,3 +124,22 @@ testthat::test_that("cdf tangents are listed in a legend by their slope", {
   legend <- ggplot2::get_guide_data(p, "colour")
   testthat::expect_equal(legend$.label, sprintf("%.3f", 1 / dnorm(0)))
 })
+
+testthat::test_that("P-P plot shows the empirical probabilities on x and the hypothesized cdf on y", {
+  d <- Normal(mu = 0, sigma = 2)
+  x <- withr::with_seed(1, stats::rnorm(30))
+
+  p <- plot_pp(d, x, ci = TRUE)
+  testthat::expect_equal(p$labels$x, "Sample")
+  testthat::expect_equal(p$labels$y, "Theoretical")
+
+  built <- ggplot2::ggplot_build(p)
+  points <- built$data[[3]]
+  testthat::expect_equal(points$x, stats::ppoints(30))
+  testthat::expect_equal(points$y, cdf(d, sort(x)))
+
+  # the band is the distribution of the cdf at the order statistics, Beta(i, n-i+1), around each plotting position
+  band <- built$data[[1]]
+  testthat::expect_equal(band$x, stats::ppoints(30))
+  testthat::expect_equal(band$ymin, stats::qbeta(0.025, 1:30, 30:1))
+})

@@ -18,6 +18,11 @@
 #' [fit()] is recommended if you want to fit a distribution to the data. In addition to estimating the parameters,
 #' it also validates the final distribution object.
 #'
+#' @section Conditions:
+#' [parameter_inference()] with [NormalTheory()] and an estimator other than [Mle()] signals a warning of class
+#' `DistributionS7_warning_normal_theory`, which can be caught or muffled by its class, e.g.,
+#' `withCallingHandlers(..., DistributionS7_warning_normal_theory = function(w) invokeRestart("muffleWarning"))`.
+#'
 #' @name parameter-estimation
 NULL
 
@@ -214,10 +219,13 @@ S7::method(parameter_inference, list(Distribution, DefaultMethod)) <- function(d
 
 S7::method(parameter_inference, list(Distribution, NormalTheory)) <- function(distribution, inference_method, data) {
   if (!S7::S7_inherits(inference_method@estimator, Mle)) {
-    rlang::warn(sprintf(
-      "Normal theory standard errors and confidence intervals assume maximum likelihood estimates; they may be invalid for %s estimates.",
-      S7::S7_class(inference_method@estimator)@name
-    ))
+    rlang::warn(
+      sprintf(
+        "Normal theory standard errors and confidence intervals assume maximum likelihood estimates; they may be invalid for %s estimates.",
+        S7::S7_class(inference_method@estimator)@name
+      ),
+      class = "DistributionS7_warning_normal_theory"
+    )
   }
   estimates <- parameter_estimates(distribution, inference_method@estimator, data)
   # in case we want to dynamically change support of pars
