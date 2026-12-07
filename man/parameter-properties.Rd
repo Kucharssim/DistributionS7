@@ -41,9 +41,12 @@ nfixed(distribution)
 
 \item{which}{character; should all, free, or fixed parameters be extracted?}
 
+\item{...}{Additional arguments passed on to methods (e.g., of distributions with nested parameters); not used by
+the default method.}
+
 \item{property}{character; which parameter property to extract.}
 
-\item{value}{list of parameter values (constrained or uncosntrained) to which to set the parameters.}
+\item{value}{list of parameter values (constrained or unconstrained) to which to set the parameters.}
 }
 \description{
 Get or set parameter properties. These methods are mostly intended for internal use, but can make some tasks easier elsewhere.

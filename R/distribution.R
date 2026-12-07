@@ -189,7 +189,9 @@ rargs <- S7::new_generic("rargs", "distribution")
 #' @param distribution Object of class [Distribution()].
 #' @param which character; should all, free, or fixed parameters be extracted?
 #' @param property character; which parameter property to extract.
-#' @param value list of parameter values (constrained or uncosntrained) to which to set the parameters.
+#' @param value list of parameter values (constrained or unconstrained) to which to set the parameters.
+#' @param ... Additional arguments passed on to methods (e.g., of distributions with nested parameters); not used by
+#'   the default method.
 #'
 #' @name parameter-properties
 #' @export
