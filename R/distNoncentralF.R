@@ -65,13 +65,15 @@ S7::method(parameter_estimates, list(CentralF, Mme)) <- function(distribution, e
     nu2 <- 2 * m / (m - 1)
     estimates[["nu2"]] <- nu2
   } else {
-    nu2 <- distribution@nu@value
+    nu2 <- distribution@nu2@value
   }
 
   if (!distribution@nu1@fixed) {
     assertthat::assert_that(nu2 > 4, msg = "degrees of freedom `nu2` must be larger than 4 to estimate 'nu1'.")
     v <- var(data)
-    nu1 <- 2 * m^2 / (m^2 - m^3 + (2 - m)*v)
+    # mean of the distribution implied by nu2 (equal to the sample mean when nu2 is estimated)
+    mean_f <- nu2 / (nu2 - 2)
+    nu1 <- 2 * mean_f^2 * (nu2 - 2) / (v * (nu2 - 4) - 2 * mean_f^2)
     assertthat::assert_that(nu1 > 0, msg = "degrees of freedom `nu1` estimates were negative.")
     estimates[["nu1"]] <- nu1
   }
@@ -79,7 +81,9 @@ S7::method(parameter_estimates, list(CentralF, Mme)) <- function(distribution, e
 }
 
 S7::method(parameter_estimates, list(NoncentralF, Mme)) <- function(distribution, estimator, data) {
-  d <- S7::super(distribution, CentralF)
+  # a central F with the same (free or fixed) degrees of freedom; S7::super() cannot be passed to the generic
+  d <- CentralF(distribution@nu1@value, distribution@nu2@value)
+  S7::props(d) <- list(nu1 = distribution@nu1, nu2 = distribution@nu2)
   estimates <- parameter_estimates(d, estimator, data)
 
   if (!distribution@kappa@fixed){

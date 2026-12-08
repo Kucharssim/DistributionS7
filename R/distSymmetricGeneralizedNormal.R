@@ -32,7 +32,13 @@ SymmetricGeneralizedNormal <- S7::new_class(
 
 S7::method(pdf_fn, SymmetricGeneralizedNormal) <- function(distribution) gnorm::dgnorm
 S7::method(cdf_fn, SymmetricGeneralizedNormal) <- function(distribution) gnorm::pgnorm
-S7::method(qf_fn,  SymmetricGeneralizedNormal) <- function(distribution) gnorm::qgnorm
+# gnorm::qgnorm mishandles lower.tail = FALSE with log.p = TRUE (it computes log(1-p) instead of 1-exp(p)), so the
+# probabilities are converted to the lower tail on the natural scale before calling it
+S7::method(qf_fn,  SymmetricGeneralizedNormal) <- function(distribution) function(p, mu, alpha, beta, lower.tail = TRUE, log.p = FALSE) {
+  if (log.p) p <- exp(p)
+  if (!lower.tail) p <- 1 - p
+  gnorm::qgnorm(p, mu = mu, alpha = alpha, beta = beta)
+}
 S7::method(rng_fn, SymmetricGeneralizedNormal) <- function(distribution) gnorm::rgnorm
 S7::method(rargs,  SymmetricGeneralizedNormal) <- function(distribution) parameter_values(distribution)
 

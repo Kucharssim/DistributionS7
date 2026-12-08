@@ -107,7 +107,7 @@ S7::method(variance, NegativeBinomialProb) <- function(distribution, ...) {
 
 S7::method(skewness, NegativeBinomialProb) <- function(distribution, ...) {
   pars <- parameter_values(distribution)
-  with(pars, 2-p / sqrt((1-p)*k) )
+  with(pars, (2-p) / sqrt((1-p)*k) )
 }
 
 S7::method(excess_kurtosis, NegativeBinomialProb) <- function(distribution, ...) {
@@ -134,12 +134,21 @@ S7::method(parameter_estimates, list(NegativeBinomialMean, Mme)) <- function(dis
 
 S7::method(parameter_estimates, list(NegativeBinomialProb, Mme)) <- function(distribution, estimator, data) {
   m <- mean(data)
-  v <- var(data)
 
   estimates <- list()
 
-  if (!distribution@p@fixed) estimates[["p"]] <- m / v
-  if (!distribution@k@fixed) estimates[["k"]] <- m^2 / (v-m)
+  # the mean is k*(1-p)/p, the variance is k*(1-p)/p^2
+  if (!distribution@p@fixed && !distribution@k@fixed) {
+    v <- var(data)
+    estimates[["p"]] <- m / v
+    estimates[["k"]] <- m^2 / (v-m)
+  } else if (!distribution@p@fixed) {
+    k <- distribution@k@value
+    estimates[["p"]] <- k / (k + m)
+  } else if (!distribution@k@fixed) {
+    p <- distribution@p@value
+    estimates[["k"]] <- m * p / (1 - p)
+  }
 
   return(estimates)
 }

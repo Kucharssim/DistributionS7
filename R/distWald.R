@@ -165,10 +165,11 @@ S7::method(parameter_estimates, list(WaldDrift, Mme)) <- function(distribution, 
   is_fixed <- unlist(parameter_properties(distribution, property="fixed"))
   estimates <- list()
   if (is_fixed[["sigma"]]) {
+    # the mean of the distribution is alpha / nu
     if (is_fixed[["nu"]] && !is_fixed[["alpha"]]) {
-      estimates[["alpha"]] <- mean(data)
+      estimates[["alpha"]] <- mean(data) * distribution@nu@value
     } else if(!is_fixed[["nu"]] && is_fixed[["alpha"]]) {
-      estimates[["nu"]] <- 1/mean(data)
+      estimates[["nu"]] <- distribution@alpha@value / mean(data)
     } else if(!is_fixed[["nu"]] && !is_fixed[["alpha"]]) {
       m <- mean(data)
       s <- sd(data)
@@ -213,7 +214,8 @@ S7::method(parameter_estimates, list(WaldMean, Mle)) <- function(distribution, e
   }
 
   if (!distribution@lambda@fixed) {
-    estimates[["lambda"]] <- length(data) / sum(1/data - 1/mu)
+    # sum((x - mu)^2 / (mu^2 * x)) reduces to sum(1/x - 1/mu) only if mu is the sample mean
+    estimates[["lambda"]] <- length(data) / sum((data - mu)^2 / (mu^2 * data))
   }
 
   return(estimates)

@@ -465,3 +465,19 @@ testthat::test_that("`InverseGamma` parameters are defined on 1/x", {
   testthat::expect_equal(pdf(InverseGamma(alpha=3, theta=2),  x), dinvgamma(x, 3, beta=1/2))
   testthat::expect_equal(pdf(InverseGamma(alpha=3, mu=2),     x), dinvgamma(x, 3, beta=3/2))
 })
+
+testthat::test_that("quantile functions respect `lower.tail` and `log.p`", {
+  dists <- list(
+    SymmetricGeneralizedNormal(mu=1, alpha=2, beta=1.5),
+    InverseGamma(alpha=3, theta=2), InverseGamma(alpha=3, lambda=2), InverseGamma(alpha=3, mu=2)
+  )
+  p <- c(0.01, 0.1, 0.5, 0.9, 0.99)
+
+  for (dist in dists) {
+    q <- qf(dist, p)
+    testthat::expect_equal(cdf(dist, q), p)
+    testthat::expect_equal(qf(dist, 1-p, lower.tail=FALSE), q)
+    testthat::expect_equal(qf(dist, log(p), log.p=TRUE), q)
+    testthat::expect_equal(qf(dist, log(1-p), lower.tail=FALSE, log.p=TRUE), q)
+  }
+})

@@ -70,7 +70,7 @@ S7::method(parameter_estimates, list(NoncentralChiSquared, Mme)) <- function(dis
     estimates[["nu"]] <- nu
   } else if (!distribution@kappa@fixed) {
     m <- mean(data)
-    kappa <- m - distribution@mu@value
+    kappa <- m - distribution@nu@value
     assertthat::assert_that(kappa > 0)
     estimates[["kappa"]] <- kappa
   }

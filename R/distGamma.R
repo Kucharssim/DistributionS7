@@ -155,7 +155,7 @@ S7::method(parameter_estimates, list(GammaMean, Mme)) <- function(distribution, 
   } else if (!fixed[["alpha"]]) {
     m <- distribution@mu@value
     v <- mean((data-m)^2)
-    estimates[["alpha"]] <- m / v
+    estimates[["alpha"]] <- m^2 / v
   } else if (!fixed[["mu"]]) {
     estimates[["mu"]] <- m
   }

@@ -60,3 +60,16 @@ testthat::test_that("distributions with jointly constrained parameters are valid
   testthat::expect_lte(fitted@a@value, min(y))
   testthat::expect_gte(fitted@b@value, max(y))
 })
+
+testthat::test_that("`NegativeBinomial` moments match the probability mass function", {
+  dist <- NegativeBinomial(p=0.3, k=4)
+  x <- 0:2000
+  p <- pdf(dist, x)
+  m <- sum(x * p)
+  v <- sum((x - m)^2 * p)
+
+  testthat::expect_equal(expectation(dist), m)
+  testthat::expect_equal(variance(dist), v)
+  testthat::expect_equal(skewness(dist), sum((x - m)^3 * p) / v^1.5)
+  testthat::expect_equal(excess_kurtosis(dist), sum((x - m)^4 * p) / v^2 - 3)
+})

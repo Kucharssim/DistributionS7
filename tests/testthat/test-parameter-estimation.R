@@ -345,3 +345,103 @@ testthat::test_that("ShiftedExponential inference gives exact intervals", {
   }))
   testthat::expect_equal(rowMeans(covered), c(0.95, 0.95), tolerance=0.04)
 })
+
+testthat::test_that("method of moments respects fixed parameters", {
+  # gamma (mean parametrization) and inverse gamma (via gamma on 1/x), mean fixed
+  x <- withr::with_seed(5821, rng(Gamma(alpha=2, mu=3), 1000))
+  testthat::expect_equal(
+    parameter_estimates(Gamma(alpha=1, mu=fixed(3)), Mme(), x),
+    list(alpha = 9 / mean((x-3)^2))
+  )
+  y <- withr::with_seed(5821, rng(InverseGamma(alpha=3, mu=2), 1000))
+  testthat::expect_equal(
+    parameter_estimates(InverseGamma(alpha=1, mu=fixed(2)), Mme(), y),
+    list(alpha = 4 / mean((1/y-2)^2))
+  )
+
+  # wald (drift parametrization): the mean is alpha / nu
+  x <- withr::with_seed(5822, rng(Wald(nu=2, alpha=3, sigma=fixed(1)), 1000))
+  testthat::expect_equal(
+    parameter_estimates(Wald(nu=fixed(2), alpha=1, sigma=fixed(1)), Mme(), x),
+    list(alpha = 2 * mean(x))
+  )
+  testthat::expect_equal(
+    parameter_estimates(Wald(nu=1, alpha=fixed(3), sigma=fixed(1)), Mme(), x),
+    list(nu = 3 / mean(x))
+  )
+
+  # noncentral chi-squared, degrees of freedom fixed
+  x <- withr::with_seed(5823, rng(NoncentralChiSquared(nu=4, kappa=2), 1000))
+  testthat::expect_equal(
+    parameter_estimates(NoncentralChiSquared(nu=fixed(4), kappa=1), Mme(), x),
+    list(kappa = mean(x) - 4)
+  )
+
+  # central F, nu2 fixed: nu1 from the variance given the mean implied by nu2
+  x <- withr::with_seed(5824, rng(CentralF(nu1=5, nu2=10), 5000))
+  m <- 10/8
+  pars <- suppressMessages(parameter_estimates(CentralF(nu1=1, nu2=fixed(10)), Mme(), x))
+  testthat::expect_equal(pars, list(nu1 = 2 * m^2 * 8 / (var(x) * 6 - 2 * m^2)))
+  # with both free, the general formula reduces to the closed form in the sample mean
+  m <- mean(x)
+  v <- var(x)
+  pars <- suppressMessages(parameter_estimates(CentralF(nu1=1, nu2=1), Mme(), x))
+  testthat::expect_equal(pars, list(nu1 = 2 * m^2 / (m^2 - m^3 + (2 - m)*v), nu2 = 2 * m / (m - 1)))
+
+  # noncentral F reuses the central F estimates of the degrees of freedom
+  pars_nc <- suppressMessages(parameter_estimates(NoncentralF(nu1=1, nu2=fixed(10), kappa=fixed(0.5)), Mme(), x))
+  pars_c  <- suppressMessages(parameter_estimates(CentralF(nu1=1, nu2=fixed(10)), Mme(), x))
+  testthat::expect_equal(pars_nc, pars_c)
+
+  # negative binomial (probability parametrization): the mean is k*(1-p)/p
+  x <- withr::with_seed(5825, rng(NegativeBinomial(p=0.3, k=4), 1000))
+  testthat::expect_equal(
+    parameter_estimates(NegativeBinomial(p=0.5, k=fixed(4)), Mme(), x),
+    list(p = 4 / (4 + mean(x)))
+  )
+  testthat::expect_equal(
+    parameter_estimates(NegativeBinomial(p=fixed(0.3), k=1), Mme(), x),
+    list(k = mean(x) * 0.3 / 0.7)
+  )
+})
+
+testthat::test_that("`Wald` MLE of lambda is correct for a fixed mean", {
+  x <- withr::with_seed(5826, rng(Wald(mu=2, lambda=3), 500))
+  dist <- Wald(mu=fixed(2.2), lambda=1)
+  analytic <- parameter_estimates(dist, Mle(), x)
+  testthat::expect_equal(analytic, list(lambda = length(x) / sum((x - 2.2)^2 / (2.2^2 * x))))
+  numeric <- parameter_estimates(dist, Mle(optim=TRUE, silent=TRUE), x)
+  testthat::expect_equal(analytic, numeric, tolerance=1e-3)
+})
+
+testthat::test_that("analytic estimates maximize the likelihood when parameters are fixed", {
+  dists <- list(
+    Gamma(alpha=2, theta=3), Gamma(alpha=2, lambda=3), Gamma(alpha=2, mu=3),
+    InverseGamma(alpha=3, theta=2), InverseGamma(alpha=3, lambda=2), InverseGamma(alpha=3, mu=2),
+    Wald(mu=2, lambda=3), Weibull(shape=2, scale=3), Laplace(mu=1, beta=2),
+    LogNormal(mu=1, sigma=0.5), Normal(mu=1, sigma=2), Normal(mu=1, sigma2=4), Normal(mu=1, tau=0.25)
+  )
+
+  for (dist in dists) {
+    x <- withr::with_seed(5827, rng(dist, 500))
+    for (key in names(parameters(dist, which="free"))) {
+      # fix the parameter at a value different from the truth
+      d <- dist
+      par <- S7::prop(d, key)
+      par@value <- par@value * 1.1
+      par@fixed <- TRUE
+      S7::prop(d, key) <- par
+
+      analytic <- suppressMessages(parameter_estimates(d, Mle(), x))
+      numeric  <- suppressMessages(suppressWarnings(parameter_estimates(d, Mle(optim=TRUE, silent=TRUE), x)))
+      d_analytic <- d
+      d_numeric <- d
+      parameter_values(d_analytic) <- analytic
+      parameter_values(d_numeric)  <- numeric
+      testthat::expect_gte(
+        likelihood(d_analytic, x) - likelihood(d_numeric, x), -1e-4,
+        label = sprintf("%s with `%s` fixed", d@name, key)
+      )
+    }
+  }
+})

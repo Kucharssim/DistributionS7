@@ -102,8 +102,9 @@ S7::method(cdf_fn, InverseGammaClass) <- function(distribution) function(q, ...,
   stats::pgamma(1/q, ..., lower.tail=!lower.tail)
 }
 
-S7::method(qf_fn, InverseGammaClass)  <- function(distribution) function(p, ...) {
-  1/stats::qgamma(1-p, ...)
+# the lower tail of X is the upper tail of 1/X
+S7::method(qf_fn, InverseGammaClass)  <- function(distribution) function(p, ..., lower.tail = TRUE, log.p = FALSE) {
+  1/stats::qgamma(p, ..., lower.tail = !lower.tail, log.p = log.p)
 }
 
 S7::method(rng_fn, InverseGammaClass) <- function(distribution) function(n, ...) {

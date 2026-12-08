@@ -28,6 +28,14 @@
 * P-P plot (`plot_pp()`) axis labels were swapped: the x-axis shows the empirical probabilities of the ordered data ("Sample") and the y-axis the hypothesized cdf at the ordered data ("Theoretical"). The plotted points and the confidence band are unchanged.
 * Plots of the pdf, cdf and quantile function with `density` or `probability` can be converted to interactive (plotly) plots, e.g., in JASP: the probability labels use a data frame as their data, the segment from a density point to zero has an explicit `xend`, and the tangent lines of the cdf no longer carry the point of tangency as `x`. The shaded probability areas of the cdf and quantile function plots still cannot be converted (plotly does not support ribbons in the y orientation).
 * Start values of numerical optimization (from the `start` estimator, a start list, or `parameter_start()`) are only applied to free parameters, so they can no longer overwrite fixed parameters.
+* Gamma (mean parametrization) `Mme()` with a fixed `mu` estimated the shape as `m / v` instead of `m^2 / v`. Inverse gamma (mean parametrization) inherited the error, as it is estimated as a gamma on 1/x.
+* Wald (mean parametrization) `Mle()` of `lambda` with a fixed `mu` was only correct if `mu` equalled the sample mean; it now uses `n / sum((x - mu)^2 / (mu^2 * x))`.
+* Wald (drift parametrization) `Mme()` with a fixed `sigma` ignored the fixed `nu` or `alpha`: the estimates are now `alpha = mean * nu` and `nu = alpha / mean` (previously `mean` and `1 / mean`).
+* Noncentral chi-squared `Mme()` with a fixed `nu` no longer fails with "Property not found".
+* Central F `Mme()` with a fixed `nu2` no longer fails with "Property not found", and estimates `nu1` given the mean implied by the fixed `nu2`. Noncentral F `Mme()` no longer fails (it passed an `S7::super()` object to `parameter_estimates()`).
+* Negative binomial (probability parametrization) `Mme()` respects a fixed `p` or `k` (previously, the estimate of the other parameter ignored the fixed value). The (internal) skewness of the negative binomial had an operator precedence error.
+* Symmetric generalized normal `qf()` with `lower.tail = FALSE` and `log.p = TRUE` returned wrong values or `NaN` (a bug in `gnorm::qgnorm()`, which is now worked around).
+* Inverse gamma `qf()` with `log.p = TRUE` returned `NaN`.
 
 ## Changed
 * The warning of `parameter_inference()` with `NormalTheory()` for estimators other than `Mle()` has the condition class `DistributionS7_warning_normal_theory`, so it can be caught by class instead of by its message.
